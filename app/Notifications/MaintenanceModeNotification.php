@@ -5,17 +5,20 @@ namespace App\Notifications;
 use App\Support\EmailTemplate;
 use App\Support\MailConfiguration;
 use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 
-class MaintenanceModeNotification extends Notification
+class MaintenanceModeNotification extends Notification implements ShouldQueue
 {
     use Queueable;
 
     public function __construct(
         private readonly bool $maintenanceEnabled,
         private readonly string $portalUrl,
-    ) {}
+    ) {
+        $this->onConnection('database')->onQueue('maintenance-emails');
+    }
 
     /**
      * @return array<int, string>
