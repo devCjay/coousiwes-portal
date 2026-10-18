@@ -18,6 +18,7 @@ use App\Http\Controllers\Admin\StudentImportController;
 use App\Http\Controllers\Admin\CoordinatorController;
 use App\Http\Controllers\Admin\SupervisorAssignmentController;
 use App\Http\Controllers\Admin\SupervisorController;
+use App\Http\Controllers\Admin\SupervisorImpersonationController;
 use App\Http\Controllers\Admin\TicketController;
 use App\Http\Controllers\AccountPasswordController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
@@ -358,6 +359,9 @@ Route::middleware('auth:web,admin')->group(function () {
         Route::get('/supervisors/export', [SupervisorController::class, 'export'])
             ->middleware(['permission:supervisors.view', 'throttle:exports'])
             ->name('supervisors.export');
+        Route::get('/supervisors/{supervisor}/impersonate', SupervisorImpersonationController::class)
+            ->middleware('permission:supervisors.view')
+            ->name('supervisors.impersonate');
         Route::get('/supervisors/assignments/export', [SupervisorAssignmentController::class, 'export'])
             ->middleware(['permission:supervisors.view', 'throttle:exports'])
             ->name('supervisors.assignments.export');

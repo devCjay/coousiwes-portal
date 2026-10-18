@@ -47,6 +47,7 @@ class RoleAndPermissionSeeder extends Seeder
             'supervisors.update',
             'supervisors.suspend',
             'supervisors.assign',
+            'supervisors.impersonate',
             'coordinators.view',
             'coordinators.create',
             'coordinators.update',
@@ -113,6 +114,7 @@ class RoleAndPermissionSeeder extends Seeder
         $supervisorManager->syncPermissions($permissionModels([
             'dashboard.view',
             'supervisors.view',
+            'supervisors.impersonate',
         ]));
 
         $coordinatorManager->syncPermissions($permissionModels([

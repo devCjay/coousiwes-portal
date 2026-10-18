@@ -91,6 +91,21 @@ class AuthenticatedSessionController extends Controller
 
     public function destroy(Request $request, AuditLogger $auditLogger): JsonResponse|RedirectResponse
     {
+        if ($request->session()->has('admin.impersonating_supervisor_id')) {
+            $auditLogger->record('supervisors.impersonation_ended', $request->user(), $request, metadata: [
+                'supervisor_id' => $request->session()->get('admin.impersonating_supervisor_id'),
+            ]);
+
+            Auth::guard('web')->logout();
+            $request->session()->forget('admin.impersonating_supervisor_id');
+
+            if ($request->expectsJson()) {
+                return AjaxResponse::success($request, 'Supervisor session ended.', route('admin.dashboard'));
+            }
+
+            return redirect()->route('admin.dashboard');
+        }
+
         /** @var User|null $user */
         $user = $request->user();
 

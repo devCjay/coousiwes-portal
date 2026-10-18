@@ -159,6 +159,16 @@
                                 <td class="whitespace-nowrap px-3 py-3">
                                     <div class="flex items-center gap-2">
                                         <x-ui.button :href="$supervisor['show_url']" variant="secondary" class="px-3 py-2 text-xs">View</x-ui.button>
+                                        @if (\App\Support\PortalPermission::isRootAdmin(auth('admin')->user()) || $can('supervisors.impersonate'))
+                                            <x-ui.button
+                                                :href="route('admin.supervisors.impersonate', $supervisor['id'])"
+                                                variant="secondary"
+                                                class="px-3 py-2 text-xs"
+                                                target="_blank"
+                                                rel="noopener"
+                                                title="Open this supervisor portal in a new tab"
+                                            >Login asSupervisor</x-ui.button>
+                                        @endif
                                         @if ($can('supervisors.update'))
                                             <form method="POST" action="{{ $supervisor['delete_url'] }}" onsubmit="return confirm('Delete this supervisor and all assignments?');">
                                                 @csrf
