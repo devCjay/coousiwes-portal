@@ -229,7 +229,7 @@
                 </div>
                 <fieldset class="rounded-2xl border border-[var(--line)] bg-[var(--surface-muted)] p-4">
                     <legend class="px-1 text-sm font-semibold text-[var(--text-strong)]">Activation Status</legend>
-                    <p class="mt-1 text-xs text-[var(--text-soft)]">Active students receive an assigned unused ticket immediately. Inactive students can be activated later.</p>
+                    <p class="mt-1 text-xs text-[var(--text-soft)]">Active students receive a newly generated ticket assigned to them. Existing reserved tickets are never reused.</p>
                     <input type="hidden" name="activation_status" value="inactive">
                     <label class="mt-4 flex w-full cursor-pointer items-center justify-between gap-4 rounded-2xl border border-[var(--line)] bg-[var(--surface)] px-4 py-3 text-sm font-extrabold text-[var(--text-strong)] transition hover:border-brand-400 sm:w-fit sm:min-w-80">
                         <span>Inactive</span>
@@ -279,7 +279,7 @@
                     @csrf
                     <fieldset class="rounded-2xl border border-[var(--line)] bg-[var(--surface-muted)] p-4">
                         <legend class="px-1 text-sm font-semibold text-[var(--text-strong)]">Auto Activate Uploaded Students</legend>
-                        <p class="mt-1 text-xs text-[var(--text-soft)]">Active uploaded students receive an assigned unused ticket immediately after import processing.</p>
+                        <p class="mt-1 text-xs text-[var(--text-soft)]">Active imported students receive a newly generated ticket assigned to them. Existing reserved tickets are never reused.</p>
                         <input type="hidden" name="auto_activate" value="0">
                         <label class="mt-4 flex w-full cursor-pointer items-center justify-between gap-4 rounded-2xl border border-[var(--line)] bg-[var(--surface)] px-4 py-3 text-sm font-extrabold text-[var(--text-strong)] transition hover:border-brand-400 sm:w-fit sm:min-w-80">
                             <span>Inactive</span>

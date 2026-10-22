@@ -224,6 +224,15 @@ class StudentImportService
         return (string) stream_get_contents($handle);
     }
 
+    private function generateTicketWhenAutoActivated(Student $student, bool $autoActivate): void
+    {
+        if (! $autoActivate) {
+            return;
+        }
+
+        $this->ticketService->generateFreshFor($student);
+    }
+
     /**
      * @return array<int, array<string, mixed>>
      */
@@ -399,15 +408,6 @@ class StudentImportService
             'academic_session_id' => $session?->id,
             'activation_status' => $activationStatus,
         ];
-    }
-
-    private function generateTicketWhenAutoActivated(Student $student, bool $autoActivate): void
-    {
-        if (! $autoActivate) {
-            return;
-        }
-
-        $this->ticketService->generateFreshFor($student);
     }
 
     private function markWorkshopFeePaid(Student $student, bool $markPaid): void

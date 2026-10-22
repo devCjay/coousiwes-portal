@@ -16,36 +16,27 @@ class AcademicStructureSeeder extends Seeder
     public function run(): void
     {
         foreach ($this->siwesFaculties() as $facultyData) {
-            $faculty = Faculty::query()->updateOrCreate(
+            $faculty = Faculty::query()->firstOrCreate(
                 ['code' => $facultyData['code']],
                 ['name' => $facultyData['name'], 'is_active' => true],
             );
 
             foreach ($facultyData['departments'] as $departmentData) {
-                Department::query()->updateOrCreate(
+                Department::query()->firstOrCreate(
                     ['faculty_id' => $faculty->id, 'code' => $departmentData['code']],
                     ['name' => $departmentData['name'], 'is_active' => true],
                 );
             }
         }
 
-        AcademicLevel::query()
-            ->where('level', '<', 200)
-            ->update(['is_active' => false]);
-
         foreach ([200, 300, 400, 500, 600] as $level) {
-            AcademicLevel::query()->updateOrCreate(
+            AcademicLevel::query()->firstOrCreate(
                 ['level' => $level],
                 ['name' => "{$level}L", 'is_active' => true],
             );
         }
 
-        AcademicLevel::query()
-            ->where('level', '>=', 200)
-            ->get()
-            ->each(fn (AcademicLevel $level): bool => $level->update(['name' => "{$level->level}L"]));
-
-        $session = AcademicSession::query()->updateOrCreate(
+        $session = AcademicSession::query()->firstOrCreate(
             ['name' => '2026/2027'],
             [
                 'starts_on' => '2026-09-01',
@@ -53,29 +44,26 @@ class AcademicStructureSeeder extends Seeder
                 'is_active' => true,
             ],
         );
-        $session->activate();
+        if ($session->wasRecentlyCreated) {
+            $session->activate();
+        }
 
         foreach ($this->settings() as $setting) {
-            AppSetting::query()->updateOrCreate(
+            AppSetting::query()->firstOrCreate(
                 ['key' => $setting['key']],
                 $setting,
             );
         }
 
-        $rubricNames = collect($this->rubricItems())->pluck('name')->all();
-        AssessmentRubricItem::query()
-            ->whereNotIn('name', $rubricNames)
-            ->update(['is_active' => false]);
-
         foreach ($this->rubricItems() as $rubricItem) {
-            AssessmentRubricItem::query()->updateOrCreate(
+            AssessmentRubricItem::query()->firstOrCreate(
                 ['name' => $rubricItem['name']],
                 $rubricItem,
             );
         }
 
         foreach ($this->notices() as $notice) {
-            Notice::query()->updateOrCreate(
+            Notice::query()->firstOrCreate(
                 ['title' => $notice['title']],
                 $notice,
             );

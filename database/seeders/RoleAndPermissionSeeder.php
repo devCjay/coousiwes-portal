@@ -196,27 +196,34 @@ class RoleAndPermissionSeeder extends Seeder
                     'email_verified_at' => now(),
                 ];
 
-                if ($admin) {
-                    $admin->update($adminPayload);
-                } else {
-                    $admin = Admin::query()->create($adminPayload);
-                }
+                $admin ??= Admin::query()->create($adminPayload);
 
                 $admin->assignRole($userData['role']);
 
                 continue;
             }
 
-            $user = User::updateOrCreate(
-                ['email' => $userData['email']],
-                [
-                    'name' => $userData['name'],
-                    'password' => Hash::make($userData['password'] ?? 'password'),
-                    'status' => 'active',
-                    'otp_enabled' => false,
-                    'email_verified_at' => now(),
-                ],
-            );
+            $user = match ($userData['role']) {
+                'supervisor' => Supervisor::query()
+                    ->where('staff_no', 'SUP-0001')
+                    ->first()?->user,
+                'coordinator' => SiwesCoordinator::query()
+                    ->where('staff_no', 'COR-0001')
+                    ->first()?->user,
+                'student' => Student::query()
+                    ->where('matric_no', '2026/DEMO/001')
+                    ->first()?->user,
+                default => null,
+            } ?? User::query()->where('email', $userData['email'])->first();
+
+            $user ??= User::query()->create([
+                'name' => $userData['name'],
+                'email' => $userData['email'],
+                'password' => Hash::make($userData['password'] ?? 'password'),
+                'status' => 'active',
+                'otp_enabled' => false,
+                'email_verified_at' => now(),
+            ]);
 
             $user->assignRole($userData['role']);
 
@@ -233,19 +240,17 @@ class RoleAndPermissionSeeder extends Seeder
                     'status' => 'active',
                 ];
 
-                if ($supervisor) {
-                    $supervisor->update($supervisorPayload);
-                } else {
+                if (! $supervisor) {
                     Supervisor::query()->create($supervisorPayload);
                 }
             }
 
             if ($userData['role'] === 'coordinator') {
-                $faculty = Faculty::query()->updateOrCreate(
+                $faculty = Faculty::query()->firstOrCreate(
                     ['code' => 'AGRIC'],
                     ['name' => 'Faculty of Agricultural Science', 'is_active' => true],
                 );
-                $department = Department::query()->updateOrCreate(
+                $department = Department::query()->firstOrCreate(
                     ['faculty_id' => $faculty->id, 'code' => 'AGE'],
                     ['name' => 'Agric Economics & Extension', 'is_active' => true],
                 );
@@ -263,31 +268,29 @@ class RoleAndPermissionSeeder extends Seeder
                     'status' => 'active',
                 ];
 
-                if ($coordinator) {
-                    $coordinator->update($coordinatorPayload);
-                } else {
+                if (! $coordinator) {
                     SiwesCoordinator::query()->create($coordinatorPayload);
                 }
             }
 
             if ($userData['role'] === 'student') {
-                $faculty = Faculty::query()->updateOrCreate(
+                $faculty = Faculty::query()->firstOrCreate(
                     ['code' => 'AGRIC'],
                     ['name' => 'Faculty of Agricultural Science', 'is_active' => true],
                 );
-                $department = Department::query()->updateOrCreate(
+                $department = Department::query()->firstOrCreate(
                     ['faculty_id' => $faculty->id, 'code' => 'AGE'],
                     ['name' => 'Agric Economics & Extension', 'is_active' => true],
                 );
-                $course = Course::query()->updateOrCreate(
+                $course = Course::query()->firstOrCreate(
                     ['department_id' => $department->id, 'code' => 'BSC-AGE'],
                     ['name' => 'Agric Economics & Extension', 'duration_years' => 4, 'is_active' => true],
                 );
-                $level = AcademicLevel::query()->updateOrCreate(
+                $level = AcademicLevel::query()->firstOrCreate(
                     ['level' => 300],
                     ['name' => '300L', 'is_active' => true],
                 );
-                $session = AcademicSession::query()->updateOrCreate(
+                $session = AcademicSession::query()->firstOrCreate(
                     ['name' => '2026/2027'],
                     ['starts_on' => '2026-09-01', 'ends_on' => '2027-08-31', 'is_active' => true],
                 );
@@ -308,9 +311,9 @@ class RoleAndPermissionSeeder extends Seeder
                     'activation_status' => 'active',
                 ];
 
-                $student
-                    ? $student->update($studentPayload)
-                    : Student::query()->create($studentPayload);
+                if (! $student) {
+                    Student::query()->create($studentPayload);
+                }
             }
         }
     }

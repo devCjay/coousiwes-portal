@@ -173,7 +173,7 @@ class PhaseFiveStudentManagementTest extends TestCase
         $this->assertSame(0, $student->tickets()->count());
     }
 
-    public function test_admin_can_explicitly_create_active_student_with_auto_ticket(): void
+    public function test_admin_can_create_active_student_with_a_fresh_ticket(): void
     {
         $admin = Admin::where('email', 'admin@coousiwes.test')->firstOrFail();
 
@@ -195,7 +195,7 @@ class PhaseFiveStudentManagementTest extends TestCase
         $this->assertSame(Ticket::STATUS_UNUSED, $student->tickets()->firstOrFail()->status);
     }
 
-    public function test_single_active_student_creation_never_claims_existing_ticket_stock(): void
+    public function test_single_active_student_creation_assigns_a_fresh_ticket_without_claiming_stock(): void
     {
         $admin = Admin::where('email', 'admin@coousiwes.test')->firstOrFail();
         $stockTicket = app(\App\Services\TicketService::class)->generate($admin);
@@ -211,6 +211,7 @@ class PhaseFiveStudentManagementTest extends TestCase
             ->assertOk();
 
         $student = Student::where('matric_no', '2026/CSC/013')->firstOrFail();
+
         $assignedTicket = $student->tickets()->firstOrFail();
 
         $this->assertNotSame($stockTicket->id, $assignedTicket->id);
@@ -221,7 +222,7 @@ class PhaseFiveStudentManagementTest extends TestCase
         ]);
     }
 
-    public function test_bulk_active_student_import_generates_fresh_tickets_without_claiming_stock(): void
+    public function test_bulk_active_student_import_assigns_fresh_tickets_without_claiming_stock(): void
     {
         $admin = Admin::where('email', 'admin@coousiwes.test')->firstOrFail();
         $stockTicket = app(\App\Services\TicketService::class)->generate($admin);
@@ -233,6 +234,7 @@ class PhaseFiveStudentManagementTest extends TestCase
         app(StudentImportService::class)->process($import);
 
         $student = Student::where('matric_no', '2026/CSC/014')->firstOrFail();
+
         $assignedTicket = $student->tickets()->firstOrFail();
 
         $this->assertNotSame($stockTicket->id, $assignedTicket->id);

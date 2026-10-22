@@ -9,6 +9,7 @@ use App\Support\PaymentSettings;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Str;
 
 class TicketService
 {
@@ -17,12 +18,16 @@ class TicketService
         return Ticket::query()->create([
             'generated_by' => $generatedBy instanceof User ? $generatedBy->id : null,
             'serial_number' => $this->serialNumber(),
+            'ticket_tag' => $this->uniqueTag('ADMIN-STOCK'),
             'pin' => $pin = $this->pin(),
             'code_hash' => Hash::make($pin),
             'amount' => PaymentSettings::ticketAmount(),
             'currency' => PaymentSettings::currency(),
             'status' => Ticket::STATUS_GENERATED,
             'expires_at' => now()->addDays(PaymentSettings::ticketValidDays()),
+            'metadata' => [
+                'generation_source' => 'admin_reserved_stock',
+            ],
         ]);
     }
 
@@ -47,6 +52,7 @@ class TicketService
             $ticket = new Ticket([
                 'generated_by' => $generatedBy instanceof User ? $generatedBy->id : null,
                 'serial_number' => $this->serialNumber(),
+                'ticket_tag' => $this->uniqueTag('STUDENT'),
                 'pin' => $pin = $this->pin(),
                 'code_hash' => Hash::make($pin),
                 'amount' => PaymentSettings::ticketAmount(),
@@ -54,6 +60,9 @@ class TicketService
                 'status' => Ticket::STATUS_UNUSED,
                 'assigned_at' => now(),
                 'expires_at' => now()->addDays(PaymentSettings::ticketValidDays()),
+                'metadata' => [
+                    'generation_source' => 'fresh_student_assignment',
+                ],
             ]);
             $student->tickets()->save($ticket);
 
@@ -148,5 +157,14 @@ class TicketService
     private function pin(): string
     {
         return str_pad((string) random_int(0, 999999), 6, '0', STR_PAD_LEFT);
+    }
+
+    private function uniqueTag(string $prefix): string
+    {
+        do {
+            $tag = $prefix.'-'.Str::upper(Str::random(16));
+        } while (Ticket::query()->where('ticket_tag', $tag)->exists());
+
+        return $tag;
     }
 }

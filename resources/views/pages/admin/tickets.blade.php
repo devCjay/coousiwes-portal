@@ -98,7 +98,12 @@
                             @endphp
                             <tr class="theme-transition hover:bg-[var(--surface-muted)]">
                                 <td class="px-3 py-3"><input type="checkbox" data-ticket-checkbox value="{{ $ticket->id }}" aria-label="Select ticket {{ $ticket->id }}"></td>
-                                <td class="whitespace-nowrap px-3 py-3 font-semibold text-[var(--text-strong)]">{{ $ticket->serial_number ?? 'SIWES-'.str_pad((string) $ticket->id, 12, '0', STR_PAD_LEFT) }}</td>
+                                <td class="whitespace-nowrap px-3 py-3 font-semibold text-[var(--text-strong)]">
+                                    <div>{{ $ticket->serial_number ?? 'SIWES-'.str_pad((string) $ticket->id, 12, '0', STR_PAD_LEFT) }}</div>
+                                    @if ($ticket->ticket_tag)
+                                        <div class="mt-1 font-mono text-[10px] font-medium text-[var(--text-soft)]" title="Unique ticket origin tag">{{ $ticket->ticket_tag }}</div>
+                                    @endif
+                                </td>
                                 <td class="whitespace-nowrap px-3 py-3 text-[var(--text-soft)]">
                                     <button type="button" data-pin-reveal data-pin="{{ $ticket->pin }}" class="inline-flex items-center gap-2 rounded-md border border-[var(--line)] bg-[var(--surface-muted)] px-2 py-1 font-mono text-xs text-[var(--text-strong)] theme-transition hover:border-brand-400">
                                         <span data-pin-value>******</span>

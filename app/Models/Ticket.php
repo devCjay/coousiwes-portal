@@ -11,6 +11,7 @@ use Illuminate\Support\Carbon;
 /**
  * @property Student|null $student
  * @property Carbon|null $expires_at
+ * @property string|null $ticket_tag
  */
 class Ticket extends Model
 {
@@ -34,6 +35,7 @@ class Ticket extends Model
         'student_id',
         'generated_by',
         'serial_number',
+        'ticket_tag',
         'pin',
         'code_hash',
         'amount',
@@ -108,5 +110,11 @@ class Ticket extends Model
     public function displayStatus(): string
     {
         return in_array($this->status, self::usedStatuses(), true) ? 'Used' : 'Unused';
+    }
+
+    public function isAdminReservedStock(): bool
+    {
+        return data_get($this->metadata, 'generation_source') === 'admin_reserved_stock'
+            && $this->student_id === null;
     }
 }
