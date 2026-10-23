@@ -6,6 +6,7 @@ use App\Models\Admin;
 use App\Support\PortalPermission;
 use Closure;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
 
 class EnsureUserHasRole
@@ -17,7 +18,15 @@ class EnsureUserHasRole
      */
     public function handle(Request $request, Closure $next, string ...$roles): Response
     {
-        $user = $request->user();
+        // During admin-to-supervisor impersonation both guards are active. Keep
+        // admin authorization tied to the admin guard on admin URLs.
+        $user = ($request->is('admin/*') || $request->routeIs('admin.*'))
+            ? Auth::guard('admin')->user()
+            : $request->user();
+
+        if (($request->is('admin/*') || $request->routeIs('admin.*')) && $user) {
+            $request->setUserResolver(static fn () => $user);
+        }
 
         if ($user instanceof Admin && in_array('super-admin', $roles, true) && PortalPermission::isRootAdmin($user)) {
             return $next($request);

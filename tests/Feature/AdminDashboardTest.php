@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Faculty;
 use App\Models\Student;
 use App\Models\StudentPlacement;
+use App\Models\Supervisor;
 use App\Models\User;
 use Database\Seeders\RoleAndPermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -34,6 +35,25 @@ class AdminDashboardTest extends TestCase
             ->assertOk()
             ->assertSee(number_format(Student::query()->count()))
             ->assertDontSee('4,500');
+    }
+
+    public function test_admin_can_access_admin_pages_after_impersonating_a_supervisor(): void
+    {
+        $admin = Admin::where('email', 'superadmin@coousiwes.test')->firstOrFail();
+        $supervisor = Supervisor::query()
+            ->where('status', Supervisor::STATUS_ACTIVE)
+            ->with('user')
+            ->firstOrFail();
+
+        $this->actingAs($admin, 'admin')
+            ->withSession(['otp.verified' => true])
+            ->get(route('admin.supervisors.impersonate', $supervisor))
+            ->assertRedirect(route('supervisor.dashboard'));
+
+        $dashboard = $this->get(route('admin.dashboard'));
+        $supervisors = $this->get(route('admin.supervisors.index'));
+        $dashboard->assertOk();
+        $supervisors->assertOk();
     }
 
     public function test_admin_dashboard_counts_only_students_with_recent_active_sessions(): void
