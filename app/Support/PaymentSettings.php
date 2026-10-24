@@ -73,7 +73,7 @@ class PaymentSettings
         }
 
         Ticket::query()
-            ->whereIn('status', Ticket::unusedStatuses())
+            ->unused()
             ->whereNull('paid_at')
             ->whereNull('used_at')
             ->update([

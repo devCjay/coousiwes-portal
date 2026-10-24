@@ -134,6 +134,44 @@ class PhaseSixKorapayPaymentsTest extends TestCase
             ->assertDontSee('ticket-details-'.Ticket::where('serial_number', 'SIWES-242197974414')->firstOrFail()->id);
     }
 
+    public function test_ticket_with_a_placement_is_used_even_if_legacy_status_is_unused(): void
+    {
+        $admin = Admin::where('email', 'admin@coousiwes.test')->firstOrFail();
+        $student = $this->student();
+        $ticket = $student->tickets()->create([
+            'serial_number' => 'SIWES-LEGACY-USED-001',
+            'pin' => '123456',
+            'code_hash' => 'legacy-used-ticket-code',
+            'amount' => 5000,
+            'currency' => 'NGN',
+            'status' => Ticket::STATUS_UNUSED,
+            'expires_at' => now()->addDays(10),
+        ]);
+
+        $student->placement()->create([
+            'ticket_id' => $ticket->id,
+            'academic_level_id' => $student->academic_level_id,
+            'academic_session_id' => $student->academic_session_id,
+            'siwes_year' => 2026,
+            'attachment_period' => 'April to October',
+            'company_name' => 'Legacy Placement Works Ltd',
+            'company_address' => '10 Industrial Road',
+            'company_state' => 'Anambra',
+            'company_lga' => 'Awka South',
+            'company_supervisor_phone' => '08030000000',
+        ]);
+
+        $this->assertTrue($ticket->fresh()->isUsed());
+        $this->assertSame('Used', $ticket->fresh()->displayStatus());
+
+        $this->actingAs($admin, 'admin')
+            ->withSession(['otp.verified' => true])
+            ->get(route('admin.tickets.index'))
+            ->assertOk()
+            ->assertSee('SIWES-LEGACY-USED-001')
+            ->assertSee('View Details');
+    }
+
     public function test_student_can_initialize_korapay_checkout_for_payable_ticket(): void
     {
         AppSetting::query()->updateOrCreate(

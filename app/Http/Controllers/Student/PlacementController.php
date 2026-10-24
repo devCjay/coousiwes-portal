@@ -211,10 +211,10 @@ class PlacementController extends Controller
 
     private function onlinePaymentAvailable(): bool
     {
-        return PaymentSettings::onlinePaymentAvailable()
+            return PaymentSettings::onlinePaymentAvailable()
             && Ticket::query()
                 ->whereNull('student_id')
-                ->whereIn('status', Ticket::unusedStatuses())
+                ->unused()
                 ->where(fn ($query) => $query->whereNull('expires_at')->orWhere('expires_at', '>', now()))
                 ->exists();
     }

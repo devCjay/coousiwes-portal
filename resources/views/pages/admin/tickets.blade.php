@@ -93,7 +93,7 @@
                             @php
                                 $payment = $ticket->student?->payments?->where('ticket_id', $ticket->id)->where('status', \App\Models\Payment::STATUS_SUCCESSFUL)->sortByDesc('paid_at')->first();
                                 $printed = data_get($ticket->metadata, 'printed_at') !== null;
-                                $isUsed = in_array($ticket->status, \App\Models\Ticket::usedStatuses(), true);
+                                $isUsed = $ticket->isUsed();
                                 $placement = $ticket->placement;
                             @endphp
                             <tr class="theme-transition hover:bg-[var(--surface-muted)]">
@@ -148,7 +148,7 @@
         @php
             $payment = $ticket->student?->payments?->where('ticket_id', $ticket->id)->where('status', \App\Models\Payment::STATUS_SUCCESSFUL)->sortByDesc('paid_at')->first();
             $placement = $ticket->placement;
-            $isUsed = in_array($ticket->status, \App\Models\Ticket::usedStatuses(), true);
+            $isUsed = $ticket->isUsed();
         @endphp
 
         @if ($isUsed)

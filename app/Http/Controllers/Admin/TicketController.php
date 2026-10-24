@@ -46,16 +46,14 @@ class TicketController extends Controller
                 });
             })
             ->when($request->filled('status'), function ($query) use ($request): void {
-                $statuses = $request->string('status')->toString() === Ticket::STATUS_USED
-                    ? Ticket::usedStatuses()
-                    : Ticket::unusedStatuses();
-
-                $query->whereIn('status', $statuses);
+                $request->string('status')->toString() === Ticket::STATUS_USED
+                    ? $query->used()
+                    : $query->unused();
             })
             ->when($request->boolean('not_printed'), fn ($query) => $query->whereNull('metadata->printed_at'))
             ->when($request->filled('activated_by'), function ($query) use ($request): void {
                 $student = $request->string('activated_by')->toString();
-                $query->whereIn('status', Ticket::usedStatuses())
+                $query->used()
                     ->whereHas('student.user', fn ($userQuery) => $userQuery->where('name', 'like', "%{$student}%"));
             })
             ->latest()
@@ -67,7 +65,7 @@ class TicketController extends Controller
             'ticketTotal' => Ticket::query()->count(),
             'availableTickets' => Ticket::query()
                 ->whereNull('student_id')
-                ->whereIn('status', Ticket::unusedStatuses())
+                ->unused()
                 ->count(),
         ]);
     }

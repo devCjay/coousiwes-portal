@@ -31,7 +31,7 @@ class PaymentController extends Controller
             'tickets' => $student->tickets()->latest()->get(),
             'availableTicket' => Ticket::query()
                 ->whereNull('student_id')
-                ->whereIn('status', Ticket::unusedStatuses())
+                ->unused()
                 ->where(fn ($query) => $query->whereNull('expires_at')->orWhere('expires_at', '>', now()))
                 ->oldest()
                 ->first(),

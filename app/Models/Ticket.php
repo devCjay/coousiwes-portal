@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -79,8 +80,32 @@ class Ticket extends Model
 
     public function isPayable(): bool
     {
-        return in_array($this->status, self::payableStatuses(), true)
+        return ! $this->isUsed()
+            && in_array($this->status, self::payableStatuses(), true)
             && (! $this->expires_at || $this->expires_at->isFuture());
+    }
+
+    public function isUsed(): bool
+    {
+        return in_array($this->status, self::usedStatuses(), true)
+            || $this->used_at !== null
+            || ($this->relationLoaded('placement') ? $this->placement !== null : $this->placement()->exists());
+    }
+
+    public function scopeUsed(Builder $query): Builder
+    {
+        return $query->where(function (Builder $usedQuery): void {
+            $usedQuery->whereIn('status', self::usedStatuses())
+                ->orWhereNotNull('used_at')
+                ->orWhereHas('placement');
+        });
+    }
+
+    public function scopeUnused(Builder $query): Builder
+    {
+        return $query->whereIn('status', self::unusedStatuses())
+            ->whereNull('used_at')
+            ->whereDoesntHave('placement');
     }
 
     /**
@@ -109,7 +134,7 @@ class Ticket extends Model
 
     public function displayStatus(): string
     {
-        return in_array($this->status, self::usedStatuses(), true) ? 'Used' : 'Unused';
+        return $this->isUsed() ? 'Used' : 'Unused';
     }
 
     public function isAdminReservedStock(): bool

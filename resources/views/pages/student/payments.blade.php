@@ -43,8 +43,8 @@
                     <div @class([
                         'rounded-lg border p-4',
                         'border-brand-400/35 bg-brand-500/10' => $ticket->isPayable(),
-                        'border-emerald-500/25 bg-emerald-500/10' => $ticket->status === \App\Models\Ticket::STATUS_USED,
-                        'border-[var(--line)] bg-[var(--surface-raised)]' => ! $ticket->isPayable() && $ticket->status !== \App\Models\Ticket::STATUS_USED,
+                        'border-emerald-500/25 bg-emerald-500/10' => $ticket->isUsed(),
+                        'border-[var(--line)] bg-[var(--surface-raised)]' => ! $ticket->isPayable() && ! $ticket->isUsed(),
                     ])>
                         <div class="flex flex-wrap items-center justify-between gap-3">
                             <div>
@@ -52,15 +52,15 @@
                                     <p class="font-semibold text-[var(--text-strong)]">{{ $ticket->serial_number }}</p>
                                     <span @class([
                                         'inline-flex rounded-full px-2.5 py-1 text-xs font-extrabold uppercase',
-                                        'bg-emerald-600 text-white' => $ticket->status === \App\Models\Ticket::STATUS_USED,
-                                        'bg-amber-300 text-graphite-950' => $ticket->status !== \App\Models\Ticket::STATUS_USED,
+                                        'bg-emerald-600 text-white' => $ticket->isUsed(),
+                                        'bg-amber-300 text-graphite-950' => ! $ticket->isUsed(),
                                     ])>
-                                        {{ $ticket->status === \App\Models\Ticket::STATUS_USED ? 'Used Ticket' : 'Unused Ticket' }}
+                                    {{ $ticket->isUsed() ? 'Used Ticket' : 'Unused Ticket' }}
                                     </span>
                                 </div>
                                 <p class="mt-1 text-xs text-[var(--text-soft)]">
                                     {{ $ticket->currency }} {{ number_format($ticket->amount) }}
-                                    @if ($ticket->status === \App\Models\Ticket::STATUS_USED)
+                                    @if ($ticket->isUsed())
                                         / used {{ $ticket->used_at?->toDateString() ?? $ticket->updated_at?->toDateString() ?? 'recently' }}
                                     @else
                                         / expires {{ $ticket->expires_at?->toDateString() ?? 'open' }}

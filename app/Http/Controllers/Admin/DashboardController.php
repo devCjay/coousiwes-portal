@@ -28,10 +28,10 @@ class DashboardController extends Controller
             ->where('status', Supervisor::STATUS_ACTIVE)
             ->count();
         $openTickets = Ticket::query()
-            ->whereIn('status', Ticket::unusedStatuses())
+            ->unused()
             ->count();
         $urgentTickets = Ticket::query()
-            ->whereIn('status', Ticket::unusedStatuses())
+            ->unused()
             ->whereNotNull('expires_at')
             ->where('expires_at', '<=', now()->addDays(3))
             ->count();
@@ -48,11 +48,11 @@ class DashboardController extends Controller
             ->count();
         $ticketCount = Ticket::query()->count();
         $unusedTickets = Ticket::query()
-            ->whereIn('status', Ticket::unusedStatuses())
+            ->unused()
             ->count();
         $unusedTicketPercentage = $ticketCount > 0 ? (int) round(($unusedTickets / $ticketCount) * 100) : 0;
         $usedTickets = Ticket::query()
-            ->whereIn('status', Ticket::usedStatuses())
+            ->used()
             ->count();
         $ticketChartTotal = max($usedTickets + $unusedTickets, 1);
 
