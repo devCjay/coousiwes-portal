@@ -52,8 +52,10 @@ class AdminDashboardTest extends TestCase
 
         $dashboard = $this->get(route('admin.dashboard'));
         $supervisors = $this->get(route('admin.supervisors.index'));
+        $control = $this->get(route('admin.control.index'));
         $dashboard->assertOk();
         $supervisors->assertOk();
+        $control->assertOk();
     }
 
     public function test_admin_dashboard_counts_only_students_with_recent_active_sessions(): void

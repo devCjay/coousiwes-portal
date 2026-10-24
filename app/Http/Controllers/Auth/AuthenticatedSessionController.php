@@ -97,7 +97,10 @@ class AuthenticatedSessionController extends Controller
             ]);
 
             Auth::guard('web')->logout();
-            $request->session()->forget('admin.impersonating_supervisor_id');
+            $request->session()->forget([
+                'admin.impersonating_admin_id',
+                'admin.impersonating_supervisor_id',
+            ]);
 
             if ($request->expectsJson()) {
                 return AjaxResponse::success($request, 'Supervisor session ended.', route('admin.dashboard'));

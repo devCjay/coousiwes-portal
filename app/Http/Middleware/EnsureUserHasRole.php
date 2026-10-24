@@ -18,13 +18,24 @@ class EnsureUserHasRole
      */
     public function handle(Request $request, Closure $next, string ...$roles): Response
     {
+        $isAdminRequest = $request->is('admin/*') || $request->routeIs('admin.*');
+
+        if ($isAdminRequest && $request->session()->has('admin.impersonating_admin_id')) {
+            $admin = Admin::query()->find((int) $request->session()->get('admin.impersonating_admin_id'));
+
+            if ($admin?->status === Admin::STATUS_ACTIVE) {
+                Auth::guard('admin')->login($admin);
+            }
+        }
+
         // During admin-to-supervisor impersonation both guards are active. Keep
         // admin authorization tied to the admin guard on admin URLs.
-        $user = ($request->is('admin/*') || $request->routeIs('admin.*'))
+        $user = $isAdminRequest
             ? Auth::guard('admin')->user()
             : $request->user();
 
-        if (($request->is('admin/*') || $request->routeIs('admin.*')) && $user) {
+        if ($isAdminRequest && $user) {
+            Auth::shouldUse('admin');
             $request->setUserResolver(static fn () => $user);
         }
 

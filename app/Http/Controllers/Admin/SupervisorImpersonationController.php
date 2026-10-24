@@ -29,6 +29,7 @@ class SupervisorImpersonationController extends Controller
 
         $request->session()->put([
             'otp.verified' => true,
+            'admin.impersonating_admin_id' => $admin->getKey(),
             'admin.impersonating_supervisor_id' => $supervisor->id,
         ]);
 
