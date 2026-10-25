@@ -15,6 +15,7 @@ use App\Models\StudentImport;
 use App\Models\Ticket;
 use App\Models\User;
 use App\Services\StudentImportService;
+use App\Services\TicketService;
 use Database\Seeders\AcademicStructureSeeder;
 use Database\Seeders\RoleAndPermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -428,6 +429,39 @@ class PhaseFiveStudentManagementTest extends TestCase
         $this->assertDatabaseMissing('users', ['id' => $first->user_id]);
         $this->assertDatabaseMissing('users', ['id' => $second->user_id]);
         $this->assertTrue(AuditLog::where('event', 'students.bulk_deleted')->exists());
+    }
+
+    public function test_admin_can_permanently_delete_students_without_placement_records(): void
+    {
+        $admin = Admin::where('email', 'admin@coousiwes.test')->firstOrFail();
+        $unplaced = $this->createStudent('unplaced-delete@example.test', '2026/CSC/035');
+        $ticket = app(TicketService::class)->generateFor($unplaced);
+        $placed = $this->createStudent('placed-keep@example.test', '2026/CSC/036');
+        $placed->placement()->create([
+            'ticket_id' => null,
+            'academic_level_id' => $placed->academic_level_id,
+            'academic_session_id' => $placed->academic_session_id,
+            'siwes_year' => 2026,
+            'attachment_period' => 'April to October',
+            'company_name' => 'Keep Placement Ltd',
+            'company_address' => '1 Placement Road',
+            'company_state' => 'Anambra',
+            'company_lga' => 'Awka South',
+            'company_supervisor_phone' => '08030000000',
+        ]);
+        $unplacedCount = Student::query()->doesntHave('placement')->count();
+
+        $this->actingAs($admin, 'admin')
+            ->withSession(['otp.verified' => true])
+            ->deleteJson(route('admin.students.destroy-without-placement'))
+            ->assertOk()
+            ->assertJsonPath('message', "{$unplacedCount} student(s) without placement permanently deleted.");
+
+        $this->assertDatabaseMissing('students', ['id' => $unplaced->id]);
+        $this->assertDatabaseMissing('users', ['id' => $unplaced->user_id]);
+        $this->assertDatabaseMissing('tickets', ['id' => $ticket->id]);
+        $this->assertDatabaseHas('students', ['id' => $placed->id]);
+        $this->assertDatabaseHas('student_placements', ['student_id' => $placed->id]);
     }
 
     public function test_view_only_student_admin_cannot_see_or_call_student_actions(): void

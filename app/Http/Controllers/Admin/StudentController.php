@@ -82,6 +82,9 @@ class StudentController extends Controller
                 ->pluck('name')
                 ->sort()
                 ->values(),
+            'studentsWithoutPlacementCount' => Student::query()
+                ->doesntHave('placement')
+                ->count(),
         ]);
     }
 
@@ -216,6 +219,33 @@ class StudentController extends Controller
         ]);
 
         return AjaxResponse::success($request, count($matricNumbers).' student(s) permanently deleted.', route('admin.students.index', absolute: false));
+    }
+
+    public function destroyWithoutPlacement(Request $request): JsonResponse|RedirectResponse
+    {
+        abort_unless($request->user()?->can('students.update'), 403);
+
+        $students = Student::query()
+            ->whereDoesntHave('placement')
+            ->with('user')
+            ->get();
+        $matricNumbers = $students->pluck('matric_no')->all();
+
+        DB::transaction(function () use ($students): void {
+            $students->each(fn (Student $student) => $this->permanentlyDeleteStudent($student));
+        });
+
+        $count = count($matricNumbers);
+        $this->auditLogger->record('students.unplaced_bulk_deleted', $request->user(), $request, metadata: [
+            'count' => $count,
+            'matric_numbers' => $matricNumbers,
+            'deletion' => 'permanent',
+            'criterion' => 'no placement record',
+        ]);
+
+        return AjaxResponse::success($request, $count > 0
+            ? "{$count} student(s) without placement permanently deleted."
+            : 'No students without placement records were found.', route('admin.students.index', absolute: false));
     }
 
     public function template(Request $request, string $format): Response

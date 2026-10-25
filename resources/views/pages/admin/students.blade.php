@@ -54,6 +54,10 @@
                             <x-ui.icon name="trash" class="size-4" />
                             Delete Selected
                         </x-ui.button>
+                        <x-ui.button type="submit" form="delete-without-placement-form" variant="danger" :disabled="$studentsWithoutPlacementCount === 0" onclick="return confirm('Permanently delete {{ $studentsWithoutPlacementCount }} student(s) without a placement record and all related records? This cannot be undone.');">
+                            <x-ui.icon name="trash" class="size-4" />
+                            Delete Without Placement ({{ number_format($studentsWithoutPlacementCount) }})
+                        </x-ui.button>
                     @endif
                     @if ($can('students.create'))
                         <x-ui.button type="button" data-modal-target="#add-student-modal">
@@ -76,6 +80,11 @@
                 </div>
             @endif
         </div>
+        @if ($can('students.update'))
+            <p class="-mt-2 mb-4 text-xs font-semibold text-rose-700 dark:text-rose-200">
+                Affected rows: {{ number_format($studentsWithoutPlacementCount) }} student(s) without placement records.
+            </p>
+        @endif
 
         <form method="GET" action="{{ route('admin.students.index') }}" data-ajax="false" class="mb-4 grid gap-3 lg:grid-cols-[1fr_12rem_12rem_auto]">
             <x-ui.input label="Search" name="search" value="{{ request('search') }}" placeholder="Name, email, or reg no..." data-live-search="#students-management-table tbody tr" />
@@ -107,6 +116,10 @@
 
         @if ($can('students.update'))
             <form id="bulk-delete-students-form" method="POST" action="{{ route('admin.students.destroy-many') }}">
+                @csrf
+                @method('DELETE')
+            </form>
+            <form id="delete-without-placement-form" method="POST" action="{{ route('admin.students.destroy-without-placement') }}">
                 @csrf
                 @method('DELETE')
             </form>

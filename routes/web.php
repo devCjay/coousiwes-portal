@@ -313,6 +313,9 @@ Route::middleware('auth:web,admin')->group(function () {
         Route::delete('/students/bulk-delete', [StudentController::class, 'destroyMany'])
             ->middleware('permission:students.update')
             ->name('students.destroy-many');
+        Route::delete('/students/delete-without-placement', [StudentController::class, 'destroyWithoutPlacement'])
+            ->middleware('permission:students.update')
+            ->name('students.destroy-without-placement');
         Route::delete('/students/{student}', [StudentController::class, 'destroy'])
             ->middleware('permission:students.update')
             ->name('students.destroy');
