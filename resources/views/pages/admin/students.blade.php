@@ -52,11 +52,11 @@
                     @if ($can('students.update'))
                         <x-ui.button type="submit" form="bulk-delete-students-form" variant="danger" onclick="return confirm('Permanently delete the selected students and all related records?');">
                             <x-ui.icon name="trash" class="size-4" />
-                            Delete Selected
+                            Delete Selected Students
                         </x-ui.button>
                         <x-ui.button type="submit" form="delete-without-placement-form" variant="danger" :disabled="$studentsWithoutPlacementCount === 0" onclick="return confirm('Permanently delete {{ $studentsWithoutPlacementCount }} student(s) without a placement record and all related records? This cannot be undone.');">
                             <x-ui.icon name="trash" class="size-4" />
-                            Delete Without Placement ({{ number_format($studentsWithoutPlacementCount) }})
+                            Delete Students Without Placement ({{ number_format($studentsWithoutPlacementCount) }})
                         </x-ui.button>
                     @endif
                     @if ($can('students.create'))
