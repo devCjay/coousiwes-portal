@@ -34,6 +34,7 @@ class AdminNavigation
             'Dashboard' => 'dashboard.view',
             'Generate List' => 'generate-list.view',
             'Students' => 'students.view',
+            'Students Records' => 'students.view',
             'Bulk Upload' => 'students.import',
             'Tickets' => 'tickets.view',
             'Supervisors' => 'supervisors.view',

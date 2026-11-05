@@ -5,6 +5,15 @@
 ])
 
 @php
+    if ($role === 'Admin' && ! collect($navigation)->contains(fn (array $item): bool => ($item['label'] ?? '') === 'Students Records')) {
+        $navigation[] = [
+            'label' => 'Students Records',
+            'href' => route('admin.students.records'),
+            'active' => request()->routeIs('admin.students.records'),
+            'icon' => 'database',
+        ];
+    }
+
     $visibleNavigation = collect($navigation)
         ->filter(fn (array $item): bool => $role !== 'Admin' || \App\Support\AdminNavigation::canSee($item))
         ->values();

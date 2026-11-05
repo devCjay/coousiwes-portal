@@ -1,0 +1,185 @@
+@php
+    $navigation = [
+        ['label' => 'Dashboard', 'href' => route('admin.dashboard'), 'icon' => 'D'],
+        ['label' => 'Generate List', 'href' => route('admin.generate-list.index'), 'icon' => 'file-text'],
+        ['label' => 'Students Records', 'href' => route('admin.students.records'), 'active' => true, 'icon' => 'database'],
+        ['label' => 'Students', 'href' => route('admin.students.index'), 'icon' => 'S'],
+        ['label' => 'Reports', 'href' => route('admin.reports.index'), 'icon' => 'R'],
+        ['label' => 'Rubric', 'href' => route('admin.assessments.rubric.index'), 'icon' => 'A'],
+        ['label' => 'Academics', 'href' => route('admin.academics.index'), 'icon' => 'A'],
+        ['label' => 'Settings', 'href' => route('admin.settings.index'), 'icon' => 'G'],
+    ];
+
+    $value = fn (string $key): string => (string) request($key, '');
+    $location = function ($student): string {
+        $placement = $student->placement;
+
+        return $placement
+            ? collect([$placement->company_name, $placement->company_lga, $placement->company_state])->filter()->implode(', ')
+            : 'N/A';
+    };
+    $supervisorName = fn ($student): string => $student->activeSupervisorAssignment?->supervisor?->user?->name ?? 'Unassigned';
+@endphp
+
+<x-layouts.app-shell title="Students Records" role="Admin" :navigation="$navigation">
+    <div class="space-y-6">
+        <header class="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+                <p class="text-xs font-bold uppercase tracking-[0.16em] text-brand-600 dark:text-brand-300">Admin intelligence</p>
+                <h1 class="mt-1 text-2xl font-bold text-[var(--text-strong)]">Students Records</h1>
+                <p class="mt-1 max-w-3xl text-sm leading-6 text-[var(--text-soft)]">Search and review student identity, academic, placement, and supervisor assignment records from one workspace.</p>
+            </div>
+            <x-ui.button href="{{ route('admin.students.index') }}" variant="secondary" icon="users">Manage Students</x-ui.button>
+        </header>
+
+        <div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <x-ui.stat-card label="Matched Students" :value="number_format($matchedCount)" meta="Current filters" icon="users" />
+            <x-ui.stat-card label="With Placement" :value="number_format($placementCount)" meta="Placement records" tone="cyan" icon="briefcase" />
+            <x-ui.stat-card label="Assigned Supervisor" :value="number_format($assignmentCount)" meta="Active assignments" tone="amber" icon="user-check" />
+            <x-ui.stat-card label="Without Placement" :value="number_format(max(0, $matchedCount - $placementCount))" meta="Needs placement" tone="rose" icon="alert-triangle" />
+        </div>
+
+        <x-ui.card title="Advanced Filters" description="Use one or more filters. Leave a field empty to include all matching students.">
+            <form method="GET" action="{{ route('admin.students.records') }}" data-ajax="false" class="grid gap-4 md:grid-cols-2 xl:grid-cols-4">
+                <label class="block">
+                    <span class="siwes-form-label">Student name</span>
+                    <input class="siwes-form-control" type="search" name="name" value="{{ $value('name') }}" placeholder="Search by name">
+                </label>
+                <label class="block">
+                    <span class="siwes-form-label">Phone number</span>
+                    <input class="siwes-form-control" type="search" name="phone" value="{{ $value('phone') }}" placeholder="Search phone number">
+                </label>
+                <label class="block">
+                    <span class="siwes-form-label">Email address</span>
+                    <input class="siwes-form-control" type="search" name="email" value="{{ $value('email') }}" placeholder="Search email address">
+                </label>
+                <label class="block">
+                    <span class="siwes-form-label">Reg No / Matric Number</span>
+                    <input class="siwes-form-control" type="search" name="matric_no" value="{{ $value('matric_no') }}" placeholder="Search registration number">
+                </label>
+
+                <label class="block">
+                    <span class="siwes-form-label">Placement</span>
+                    <select class="siwes-form-control" name="placement">
+                        <option value="">All students</option>
+                        <option value="with" @selected($value('placement') === 'with')>With placement</option>
+                        <option value="without" @selected($value('placement') === 'without')>Without placement</option>
+                    </select>
+                </label>
+                <label class="block">
+                    <span class="siwes-form-label">Supervisor assignment</span>
+                    <select class="siwes-form-control" name="assignment">
+                        <option value="">All assignments</option>
+                        <option value="assigned" @selected($value('assignment') === 'assigned')>Assigned</option>
+                        <option value="unassigned" @selected($value('assignment') === 'unassigned')>Unassigned</option>
+                    </select>
+                </label>
+                <label class="block">
+                    <span class="siwes-form-label">Faculty</span>
+                    <select class="siwes-form-control" name="faculty_id">
+                        <option value="">All faculties</option>
+                        @foreach ($faculties as $faculty)
+                            <option value="{{ $faculty->id }}" @selected($value('faculty_id') === (string) $faculty->id)>{{ $faculty->name }}</option>
+                        @endforeach
+                    </select>
+                </label>
+                <label class="block">
+                    <span class="siwes-form-label">Department</span>
+                    <select class="siwes-form-control" name="department_id">
+                        <option value="">All departments</option>
+                        @foreach ($departments as $department)
+                            <option value="{{ $department->id }}" @selected($value('department_id') === (string) $department->id)>{{ $department->name }}{{ $department->faculty ? ' - '.$department->faculty->name : '' }}</option>
+                        @endforeach
+                    </select>
+                </label>
+                <label class="block">
+                    <span class="siwes-form-label">Level</span>
+                    <select class="siwes-form-control" name="academic_level_id">
+                        <option value="">All levels</option>
+                        @foreach ($levels as $level)
+                            <option value="{{ $level->id }}" @selected($value('academic_level_id') === (string) $level->id)>{{ $level->name }}</option>
+                        @endforeach
+                    </select>
+                </label>
+                <label class="block">
+                    <span class="siwes-form-label">Academic session</span>
+                    <select class="siwes-form-control" name="academic_session_id">
+                        <option value="">All sessions</option>
+                        @foreach ($sessions as $session)
+                            <option value="{{ $session->id }}" @selected($value('academic_session_id') === (string) $session->id)>{{ $session->name }}</option>
+                        @endforeach
+                    </select>
+                </label>
+                <label class="block">
+                    <span class="siwes-form-label">Placement state</span>
+                    <select class="siwes-form-control" name="company_state">
+                        <option value="">All states</option>
+                        @foreach ($states as $state)
+                            <option value="{{ $state }}" @selected($value('company_state') === (string) $state)>{{ $state }}</option>
+                        @endforeach
+                    </select>
+                </label>
+                <label class="block">
+                    <span class="siwes-form-label">Placement LGA</span>
+                    <select class="siwes-form-control" name="company_lga">
+                        <option value="">All local governments</option>
+                        @foreach ($lgas as $lga)
+                            <option value="{{ $lga }}" @selected($value('company_lga') === (string) $lga)>{{ $lga }}</option>
+                        @endforeach
+                    </select>
+                </label>
+                <label class="block md:col-span-2 xl:col-span-2">
+                    <span class="siwes-form-label">Placement company</span>
+                    <input class="siwes-form-control" type="search" name="company_name" value="{{ $value('company_name') }}" placeholder="Search company name">
+                </label>
+
+                <div class="flex flex-wrap items-end gap-2 md:col-span-2 xl:col-span-2 xl:justify-end">
+                    <x-ui.button type="submit" icon="filter">Apply Filters</x-ui.button>
+                    <x-ui.button href="{{ route('admin.students.records') }}" variant="secondary" icon="refresh-cw">Clear</x-ui.button>
+                </div>
+            </form>
+        </x-ui.card>
+
+        <x-ui.card title="Student Records" :description="'Showing '.$students->firstItem().'–'.$students->lastItem().' of '.number_format($students->total()).' matched records.'">
+            <div class="overflow-x-auto rounded-xl border border-[var(--line)]">
+                <table class="min-w-[1100px] w-full text-left text-sm">
+                    <thead class="bg-[var(--surface-muted)] text-xs uppercase tracking-wide text-[var(--text-soft)]">
+                        <tr>
+                            <th class="px-4 py-3">Student</th>
+                            <th class="px-4 py-3">Reg No</th>
+                            <th class="px-4 py-3">Phone / Email</th>
+                            <th class="px-4 py-3">Faculty / Department</th>
+                            <th class="px-4 py-3">Placement</th>
+                            <th class="px-4 py-3">Location</th>
+                            <th class="px-4 py-3">Supervisor</th>
+                        </tr>
+                    </thead>
+                    <tbody class="divide-y divide-[var(--line)]">
+                        @forelse ($students as $student)
+                            <tr class="align-top text-[var(--text-strong)] hover:bg-[var(--surface-muted)]">
+                                <td class="px-4 py-4">
+                                    <a href="{{ route('admin.students.show', $student) }}" class="flex min-w-[190px] items-center gap-3 font-semibold text-brand-700 hover:underline dark:text-brand-200">
+                                        <img src="{{ $student->user?->profilePhotoUrl() }}" alt="" class="size-9 shrink-0 rounded-full object-cover ring-1 ring-[var(--line)]">
+                                        <span>{{ $student->user?->name ?? 'N/A' }}</span>
+                                    </a>
+                                </td>
+                                <td class="whitespace-nowrap px-4 py-4 font-semibold">{{ $student->matric_no ?: 'N/A' }}</td>
+                                <td class="px-4 py-4 text-[var(--text-soft)]"><div>{{ $student->user?->phone ?: 'N/A' }}</div><div class="mt-1 break-all text-xs">{{ $student->user?->email ?: 'N/A' }}</div></td>
+                                <td class="px-4 py-4"><div>{{ $student->faculty?->name ?? 'N/A' }}</div><div class="mt-1 text-xs text-[var(--text-soft)]">{{ $student->department?->name ?? 'N/A' }}</div></td>
+                                <td class="px-4 py-4"><span class="inline-flex rounded-full px-2.5 py-1 text-xs font-bold {{ $student->placement ? 'bg-brand-100 text-brand-800 dark:bg-brand-400/20 dark:text-brand-200' : 'bg-amber-100 text-amber-800 dark:bg-amber-400/20 dark:text-amber-200' }}">{{ $student->placement ? 'With placement' : 'Without placement' }}</span></td>
+                                <td class="max-w-[240px] px-4 py-4 text-[var(--text-soft)]">{{ $location($student) }}</td>
+                                <td class="px-4 py-4">{{ $supervisorName($student) }}</td>
+                            </tr>
+                        @empty
+                            <tr><td colspan="7" class="px-4 py-12 text-center text-sm text-[var(--text-soft)]">No student records match the selected filters.</td></tr>
+                        @endforelse
+                    </tbody>
+                </table>
+            </div>
+
+            @if ($students->hasPages())
+                <div class="mt-5">{{ $students->links() }}</div>
+            @endif
+        </x-ui.card>
+    </div>
+</x-layouts.app-shell>

@@ -88,6 +88,53 @@ class StudentController extends Controller
         ]);
     }
 
+    public function records(Request $request): View
+    {
+        abort_unless($request->user()?->can('students.view'), 403);
+
+        $query = Student::query()
+            ->with([
+                'user',
+                'faculty',
+                'department',
+                'academicLevel',
+                'academicSession',
+                'placement.academicSession',
+                'activeSupervisorAssignment.supervisor.user',
+            ])
+            ->when($request->filled('name'), fn ($builder) => $builder->whereHas('user', fn ($userQuery) => $userQuery->where('name', 'like', '%'.$request->string('name')->toString().'%')))
+            ->when($request->filled('phone'), fn ($builder) => $builder->whereHas('user', fn ($userQuery) => $userQuery->where('phone', 'like', '%'.$request->string('phone')->toString().'%')))
+            ->when($request->filled('email'), fn ($builder) => $builder->whereHas('user', fn ($userQuery) => $userQuery->where('email', 'like', '%'.$request->string('email')->toString().'%')))
+            ->when($request->filled('matric_no'), fn ($builder) => $builder->where('matric_no', 'like', '%'.$request->string('matric_no')->toString().'%'))
+            ->when($request->filled('faculty_id'), fn ($builder) => $builder->where('faculty_id', $request->integer('faculty_id')))
+            ->when($request->filled('department_id'), fn ($builder) => $builder->where('department_id', $request->integer('department_id')))
+            ->when($request->filled('academic_level_id'), fn ($builder) => $builder->where('academic_level_id', $request->integer('academic_level_id')))
+            ->when($request->filled('academic_session_id'), fn ($builder) => $builder->where('academic_session_id', $request->integer('academic_session_id')))
+            ->when($request->string('placement')->toString() === 'with', fn ($builder) => $builder->whereHas('placement'))
+            ->when($request->string('placement')->toString() === 'without', fn ($builder) => $builder->whereDoesntHave('placement'))
+            ->when($request->string('assignment')->toString() === 'assigned', fn ($builder) => $builder->whereHas('activeSupervisorAssignment'))
+            ->when($request->string('assignment')->toString() === 'unassigned', fn ($builder) => $builder->whereDoesntHave('activeSupervisorAssignment'))
+            ->when($request->filled('company_state'), fn ($builder) => $builder->whereHas('placement', fn ($placementQuery) => $placementQuery->where('company_state', $request->string('company_state')->toString())))
+            ->when($request->filled('company_lga'), fn ($builder) => $builder->whereHas('placement', fn ($placementQuery) => $placementQuery->where('company_lga', $request->string('company_lga')->toString())))
+            ->when($request->filled('company_name'), fn ($builder) => $builder->whereHas('placement', fn ($placementQuery) => $placementQuery->where('company_name', 'like', '%'.$request->string('company_name')->toString().'%')));
+
+        $students = $query->orderBy('matric_no')->paginate(25)->withQueryString();
+        $matchedQuery = clone $query;
+
+        return view('pages.admin.student-records', [
+            'students' => $students,
+            'matchedCount' => (clone $matchedQuery)->count(),
+            'placementCount' => (clone $matchedQuery)->whereHas('placement')->count(),
+            'assignmentCount' => (clone $matchedQuery)->whereHas('activeSupervisorAssignment')->count(),
+            'faculties' => Faculty::query()->where('is_active', true)->orderBy('name')->get(),
+            'departments' => Department::query()->where('is_active', true)->with('faculty')->orderBy('name')->get(),
+            'levels' => AcademicLevel::query()->where('is_active', true)->orderBy('level')->get(),
+            'sessions' => AcademicSession::query()->orderByDesc('starts_on')->get(),
+            'states' => collect(config('siwes_profile.states', []))->pluck('name')->sort()->values(),
+            'lgas' => StudentPlacement::query()->whereNotNull('company_lga')->distinct()->orderBy('company_lga')->pluck('company_lga'),
+        ]);
+    }
+
     public function store(StoreStudentRequest $request): JsonResponse|RedirectResponse
     {
         $validated = $request->validated();

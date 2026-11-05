@@ -12,6 +12,8 @@ use App\Models\Faculty;
 use App\Models\Payment;
 use App\Models\Student;
 use App\Models\StudentImport;
+use App\Models\Supervisor;
+use App\Models\SupervisorStudentAssignment;
 use App\Models\Ticket;
 use App\Models\User;
 use App\Services\StudentImportService;
@@ -98,6 +100,55 @@ class PhaseFiveStudentManagementTest extends TestCase
             ->assertSee($active->department->name)
             ->assertSee('inactive')
             ->assertSee('active');
+    }
+
+    public function test_admin_student_records_support_contact_placement_and_assignment_filters(): void
+    {
+        $admin = Admin::where('email', 'admin@coousiwes.test')->firstOrFail();
+        $withPlacement = $this->createStudent('records.with@example.test', '2026/REC/001');
+        $withPlacement->user->update(['phone' => '08012345678']);
+        $withPlacement->placement()->create([
+            'academic_level_id' => AcademicLevel::where('level', 300)->firstOrFail()->id,
+            'academic_session_id' => AcademicSession::where('name', '2026/2027')->firstOrFail()->id,
+            'siwes_year' => 2026,
+            'attachment_period' => 'April to October',
+            'company_name' => 'Records Industries',
+            'company_address' => '1 Records Avenue',
+            'company_state' => 'Lagos',
+            'company_lga' => 'Ikeja',
+            'company_supervisor_phone' => '08087654321',
+        ]);
+
+        $supervisor = Supervisor::whereHas('user', fn ($query) => $query->where('email', 'supervisor@coousiwes.test'))->firstOrFail();
+        SupervisorStudentAssignment::query()->create([
+            'supervisor_id' => $supervisor->id,
+            'student_id' => $withPlacement->id,
+            'assigned_by' => $admin->id,
+            'assigned_at' => now(),
+        ]);
+
+        $withoutPlacement = $this->createStudent('records.without@example.test', '2026/REC/002');
+
+        $session = ['otp.verified' => true];
+
+        $this->actingAs($admin, 'admin')->withSession($session)
+            ->get(route('admin.students.records', ['phone' => '08012345678']))
+            ->assertOk()
+            ->assertSee('Records Industries')
+            ->assertSee($withPlacement->matric_no)
+            ->assertDontSee($withoutPlacement->matric_no);
+
+        $this->actingAs($admin, 'admin')->withSession($session)
+            ->get(route('admin.students.records', ['placement' => 'without']))
+            ->assertOk()
+            ->assertSee($withoutPlacement->matric_no)
+            ->assertDontSee($withPlacement->matric_no);
+
+        $this->actingAs($admin, 'admin')->withSession($session)
+            ->get(route('admin.students.records', ['assignment' => 'assigned', 'company_state' => 'Lagos', 'company_lga' => 'Ikeja', 'company_name' => 'Records']))
+            ->assertOk()
+            ->assertSee($withPlacement->matric_no)
+            ->assertDontSee($withoutPlacement->matric_no);
     }
 
     public function test_imported_active_students_show_active_without_placement(): void

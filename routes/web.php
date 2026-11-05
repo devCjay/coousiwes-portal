@@ -283,6 +283,9 @@ Route::middleware('auth:web,admin')->group(function () {
         Route::get('/students', [StudentController::class, 'index'])
             ->middleware('permission:students.view')
             ->name('students.index');
+        Route::get('/students-records', [StudentController::class, 'records'])
+            ->middleware('permission:students.view')
+            ->name('students.records');
         Route::post('/students', [StudentController::class, 'store'])
             ->middleware('permission:students.create')
             ->name('students.store');
