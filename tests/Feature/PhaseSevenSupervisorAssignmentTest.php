@@ -245,6 +245,21 @@ class PhaseSevenSupervisorAssignmentTest extends TestCase
             'company_state' => 'Lagos',
             'company_lga' => 'Ikeja',
         ]);
+        $assigned = $this->student('already-assigned@example.test', '2026/SUP/059');
+        $assigned->placement()->create([
+            'academic_level_id' => $assigned->academic_level_id,
+            'academic_session_id' => $assigned->academic_session_id,
+            'siwes_year' => 2026,
+            'attachment_period' => 'April to October',
+            'company_name' => 'Assigned Works Ltd',
+            'company_state' => 'Lagos',
+            'company_lga' => 'Ikeja',
+        ]);
+        $existingSupervisor = $this->supervisor('SUP-2059');
+        $existingSupervisor->assignments()->create([
+            'student_id' => $assigned->id,
+            'assigned_at' => now(),
+        ]);
 
         $this->actingAs($admin, 'admin')
             ->withSession(['otp.verified' => true])
@@ -255,6 +270,9 @@ class PhaseSevenSupervisorAssignmentTest extends TestCase
             ->assertSee($placed->matric_no)
             ->assertSee('placed-assignment@example.test')
             ->assertSee('Placed Works Ltd')
+            ->assertSee($assigned->matric_no)
+            ->assertSee('Assigned Works Ltd')
+            ->assertSee('Assigned to '.$existingSupervisor->user->name)
             ->assertDontSee($unplaced->matric_no)
             ->assertDontSee('unplaced-assignment@example.test');
     }

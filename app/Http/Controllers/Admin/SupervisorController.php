@@ -65,8 +65,7 @@ class SupervisorController extends Controller
             'students' => Student::query()
                 ->with(['user', 'department', 'placement', 'activeSupervisorAssignment.supervisor.user'])
                 ->whereHas('placement')
-                ->latest()
-                ->limit(500)
+                ->orderBy('matric_no')
                 ->get(),
             'faculties' => Faculty::query()->where('is_active', true)->orderBy('name')->get(),
             'departments' => Department::query()->where('is_active', true)->with('faculty')->orderBy('name')->get(),
