@@ -116,6 +116,7 @@ class SupervisorAssignmentService
     private function filteredStudents(array $filters): Builder
     {
         return Student::query()
+            ->when(! empty($filters['student_ids']), fn (Builder $query) => $query->whereIn('id', $filters['student_ids']))
             ->whereHas('placement', function (Builder $placementQuery) use ($filters): void {
                 $placementQuery
                     ->when($filters['academic_level_id'] ?? null, fn (Builder $query, mixed $value) => $query->where('academic_level_id', $value))

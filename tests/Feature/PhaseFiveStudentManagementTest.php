@@ -46,6 +46,7 @@ class PhaseFiveStudentManagementTest extends TestCase
                 'students.suspend',
                 'students.import',
                 'students.export',
+                'supervisors.assign',
             ]);
     }
 
@@ -149,6 +150,39 @@ class PhaseFiveStudentManagementTest extends TestCase
             ->assertOk()
             ->assertSee($withPlacement->matric_no)
             ->assertDontSee($withoutPlacement->matric_no);
+    }
+
+    public function test_admin_can_assign_selected_student_records_to_a_supervisor(): void
+    {
+        $admin = Admin::where('email', 'admin@coousiwes.test')->firstOrFail();
+        $student = $this->createStudent('selected-record@example.test', '2026/REC/003');
+        $student->placement()->create([
+            'academic_level_id' => AcademicLevel::where('level', 300)->firstOrFail()->id,
+            'academic_session_id' => AcademicSession::where('name', '2026/2027')->firstOrFail()->id,
+            'siwes_year' => 2026,
+            'attachment_period' => 'April to October',
+            'company_name' => 'Selected Records Ltd',
+            'company_address' => '2 Records Avenue',
+            'company_state' => 'Anambra',
+            'company_lga' => 'Awka South',
+            'company_supervisor_phone' => '08087654321',
+        ]);
+        $supervisor = Supervisor::whereHas('user', fn ($query) => $query->where('email', 'supervisor@coousiwes.test'))->firstOrFail();
+
+        $this->actingAs($admin, 'admin')
+            ->withSession(['otp.verified' => true])
+            ->postJson(route('admin.supervisor-assignments.selected'), [
+                'supervisor_id' => $supervisor->id,
+                'student_ids' => [$student->id],
+            ])
+            ->assertOk()
+            ->assertJsonPath('reload', true);
+
+        $this->assertDatabaseHas('supervisor_student_assignments', [
+            'supervisor_id' => $supervisor->id,
+            'student_id' => $student->id,
+            'revoked_at' => null,
+        ]);
     }
 
     public function test_imported_active_students_show_active_without_placement(): void

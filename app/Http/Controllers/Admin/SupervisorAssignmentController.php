@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Admin\AssignSupervisorRequest;
+use App\Http\Requests\Admin\AssignSelectedStudentsRequest;
 use App\Http\Requests\Admin\BulkAssignSupervisorRequest;
 use App\Models\Student;
 use App\Models\Supervisor;
@@ -51,6 +52,19 @@ class SupervisorAssignmentController extends Controller
         $this->auditLogger->record('supervisors.bulk_assigned', $request->user(), $request, metadata: $result);
 
         return AjaxResponse::success($request, "{$result['assigned']} assigned, {$result['reassigned']} reassigned, {$result['skipped']} skipped.");
+    }
+
+    public function assignSelected(AssignSelectedStudentsRequest $request): JsonResponse|RedirectResponse
+    {
+        $result = $this->assignmentService->bulkAssign(
+            Supervisor::query()->findOrFail($request->integer('supervisor_id')),
+            ['student_ids' => $request->validated('student_ids')],
+            $request->user(),
+        );
+
+        $this->auditLogger->record('supervisors.selected_students_assigned', $request->user(), $request, metadata: $result);
+
+        return AjaxResponse::success($request, "{$result['assigned']} assigned, {$result['reassigned']} reassigned, {$result['skipped']} skipped.", reload: true);
     }
 
     public function revoke(Request $request, SupervisorStudentAssignment $assignment): JsonResponse|RedirectResponse

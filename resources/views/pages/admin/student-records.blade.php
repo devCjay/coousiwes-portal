@@ -11,6 +11,7 @@
     ];
 
     $value = fn (string $key): string => (string) request($key, '');
+    $can = fn (string $permission): bool => \App\Support\PortalPermission::userHas(auth('admin')->user(), $permission);
     $location = function ($student): string {
         $placement = $student->placement;
 
@@ -141,10 +142,19 @@
         </x-ui.card>
 
         <x-ui.card title="Student Records" :description="'Showing '.$students->firstItem().'–'.$students->lastItem().' of '.number_format($students->total()).' matched records.'">
+            @if ($can('supervisors.assign'))
+                <div class="mb-4 flex flex-col gap-3 rounded-xl border border-brand-200 bg-brand-50 p-3 dark:border-brand-400/30 dark:bg-brand-400/10 sm:flex-row sm:items-center sm:justify-between">
+                    <p class="text-sm text-[var(--text-soft)]">Select students from this result set to assign or reassign them to a supervisor. Students must have placement details.</p>
+                    <x-ui.button type="button" icon="user-check" data-selection-modal-target="#assign-selected-supervisor-modal" data-selection-checkbox="[data-student-record-checkbox]" data-selection-form="#assign-selected-supervisor-form" data-selection-input-container="#selected-student-inputs" data-selection-count="#selected-student-count">Assign Supervisor</x-ui.button>
+                </div>
+            @endif
             <div class="overflow-x-auto rounded-xl border border-[var(--line)]">
-                <table class="min-w-[1100px] w-full text-left text-sm">
+                <table class="min-w-[1160px] w-full text-left text-sm">
                     <thead class="bg-[var(--surface-muted)] text-xs uppercase tracking-wide text-[var(--text-soft)]">
                         <tr>
+                            @if ($can('supervisors.assign'))
+                                <th class="w-12 px-4 py-3"><input type="checkbox" data-check-all="[data-student-record-checkbox]" aria-label="Select all visible student records"></th>
+                            @endif
                             <th class="px-4 py-3">Student</th>
                             <th class="px-4 py-3">Reg No</th>
                             <th class="px-4 py-3">Phone / Email</th>
@@ -157,6 +167,9 @@
                     <tbody class="divide-y divide-[var(--line)]">
                         @forelse ($students as $student)
                             <tr class="align-top text-[var(--text-strong)] hover:bg-[var(--surface-muted)]">
+                                @if ($can('supervisors.assign'))
+                                    <td class="px-4 py-4"><input type="checkbox" value="{{ $student->id }}" data-student-record-checkbox aria-label="Select {{ $student->user?->name ?? $student->matric_no }}"></td>
+                                @endif
                                 <td class="px-4 py-4">
                                     <a href="{{ route('admin.students.show', $student) }}" class="flex min-w-[190px] items-center gap-3 font-semibold text-brand-700 hover:underline dark:text-brand-200">
                                         <img src="{{ $student->user?->profilePhotoUrl() }}" alt="" class="size-9 shrink-0 rounded-full object-cover ring-1 ring-[var(--line)]">
@@ -171,7 +184,7 @@
                                 <td class="px-4 py-4">{{ $supervisorName($student) }}</td>
                             </tr>
                         @empty
-                            <tr><td colspan="7" class="px-4 py-12 text-center text-sm text-[var(--text-soft)]">No student records match the selected filters.</td></tr>
+                            <tr><td colspan="{{ $can('supervisors.assign') ? 8 : 7 }}" class="px-4 py-12 text-center text-sm text-[var(--text-soft)]">No student records match the selected filters.</td></tr>
                         @endforelse
                     </tbody>
                 </table>
@@ -182,4 +195,30 @@
             @endif
         </x-ui.card>
     </div>
+
+    @if ($can('supervisors.assign'))
+        <x-ui.modal id="assign-selected-supervisor-modal" title="Assign Supervisor" class="w-[min(38rem,calc(100vw-2rem))]">
+            <form id="assign-selected-supervisor-form" method="POST" action="{{ route('admin.supervisor-assignments.selected') }}" class="grid gap-4">
+                @csrf
+                <div id="selected-student-inputs"></div>
+                <div class="rounded-xl border border-brand-200 bg-brand-50 p-4 text-sm text-brand-900 dark:border-brand-400/30 dark:bg-brand-400/10 dark:text-brand-100">
+                    <strong><span id="selected-student-count">0</span> student(s) selected</strong>
+                    <p class="mt-1 text-xs opacity-80">Students with placement records will be assigned. An existing supervisor assignment will be revoked automatically before reassignment.</p>
+                </div>
+                <label class="block">
+                    <span class="siwes-form-label">Supervisor</span>
+                    <select name="supervisor_id" class="siwes-form-control" required>
+                        <option value="">Select an active supervisor</option>
+                        @foreach ($supervisors as $supervisor)
+                            <option value="{{ $supervisor->id }}">{{ $supervisor->user?->name ?? 'Unnamed supervisor' }}{{ $supervisor->user?->email ? ' - '.$supervisor->user->email : '' }}</option>
+                        @endforeach
+                    </select>
+                </label>
+                <div class="flex justify-end gap-2">
+                    <x-ui.button type="button" variant="secondary" data-modal-close>Cancel</x-ui.button>
+                    <x-ui.button type="submit" icon="user-check" data-loading-text="Assigning...">Assign Selected Students</x-ui.button>
+                </div>
+            </form>
+        </x-ui.modal>
+    @endif
 </x-layouts.app-shell>

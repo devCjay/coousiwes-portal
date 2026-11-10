@@ -392,6 +392,9 @@ Route::middleware('auth:web,admin')->group(function () {
         Route::post('/supervisor-assignments/bulk', [SupervisorAssignmentController::class, 'bulk'])
             ->middleware('permission:supervisors.assign')
             ->name('supervisor-assignments.bulk');
+        Route::post('/supervisor-assignments/selected', [SupervisorAssignmentController::class, 'assignSelected'])
+            ->middleware('permission:supervisors.assign')
+            ->name('supervisor-assignments.selected');
         Route::post('/supervisor-assignments/bulk-revoke', [SupervisorAssignmentController::class, 'bulkRevoke'])
             ->middleware('permission:supervisors.assign')
             ->name('supervisor-assignments.bulk-revoke');

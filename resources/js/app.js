@@ -318,6 +318,7 @@ const closePublicMenu = () => {
 document.addEventListener('click', (event) => {
     const themeButton = event.target.closest('[data-theme-toggle]');
     const modalButton = event.target.closest('[data-modal-target]');
+    const selectionModalButton = event.target.closest('[data-selection-modal-target]');
     const modalClose = event.target.closest('[data-modal-close]');
     const notificationButton = event.target.closest('[data-notification-demo]');
     const sidebarButton = event.target.closest('[data-sidebar-toggle]');
@@ -347,6 +348,35 @@ document.addEventListener('click', (event) => {
 
     if (modalButton) {
         document.querySelector(modalButton.dataset.modalTarget)?.showModal();
+    }
+
+    if (selectionModalButton) {
+        const selected = [...document.querySelectorAll(selectionModalButton.dataset.selectionCheckbox || '')]
+            .filter((checkbox) => checkbox.checked)
+            .map((checkbox) => checkbox.value)
+            .filter(Boolean);
+
+        if (selected.length === 0) {
+            showToast({
+                title: 'Select students',
+                message: 'Select at least one student before assigning a supervisor.',
+                tone: 'info',
+            });
+        } else {
+            const container = document.querySelector(selectionModalButton.dataset.selectionInputContainer);
+            const count = document.querySelector(selectionModalButton.dataset.selectionCount);
+
+            if (container) {
+                container.innerHTML = selected
+                    .map((studentId) => `<input type="hidden" name="student_ids[]" value="${studentId}">`)
+                    .join('');
+            }
+            if (count) {
+                count.textContent = selected.length;
+            }
+
+            document.querySelector(selectionModalButton.dataset.selectionModalTarget)?.showModal();
+        }
     }
 
     if (modalClose) {

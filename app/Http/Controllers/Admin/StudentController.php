@@ -13,6 +13,7 @@ use App\Models\Payment;
 use App\Models\Student;
 use App\Models\StudentImport;
 use App\Models\StudentPlacement;
+use App\Models\Supervisor;
 use App\Services\AuditLogger;
 use App\Services\StudentImportService;
 use App\Services\StudentManager;
@@ -132,6 +133,11 @@ class StudentController extends Controller
             'sessions' => AcademicSession::query()->orderByDesc('starts_on')->get(),
             'states' => collect(config('siwes_profile.states', []))->pluck('name')->sort()->values(),
             'lgas' => StudentPlacement::query()->whereNotNull('company_lga')->distinct()->orderBy('company_lga')->pluck('company_lga'),
+            'supervisors' => Supervisor::query()
+                ->where('status', Supervisor::STATUS_ACTIVE)
+                ->with('user')
+                ->orderBy('id')
+                ->get(),
         ]);
     }
 
