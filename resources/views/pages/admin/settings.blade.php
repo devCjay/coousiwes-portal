@@ -21,6 +21,7 @@
         $canProcessImports = \App\Support\PortalPermission::userHas(auth('admin')->user(), 'students.import');
         $settingValue = fn (string $key, mixed $default = null) => $allSettings->get($key)?->value ?? $default;
         $maintenanceEnabled = filter_var($settingValue('system.maintenance_mode', false), FILTER_VALIDATE_BOOLEAN);
+        $showSupervisorsToStudents = filter_var($settingValue('student.show_supervisors', false), FILTER_VALIDATE_BOOLEAN);
         $mailSchemeValue = strtolower((string) $settingValue('mail.scheme', config('mail.mailers.smtp.scheme')));
         $mailSchemeValue = in_array($mailSchemeValue, ['ssl', 'smtps'], true) ? 'smtps' : '';
         $paymentFields = [
@@ -357,6 +358,41 @@
                             <input type="hidden" name="settings[0][description]" value="Block public and student portal access while maintenance mode is enabled.">
                             <div class="mt-4 flex justify-end">
                                 <x-ui.button type="submit" icon="save">Save Maintenance Setting</x-ui.button>
+                            </div>
+                        </form>
+                    @endif
+
+                    @if ($canUpdateSettings)
+                        <form method="POST" action="{{ route('admin.settings.bulk') }}" class="mb-5 rounded-xl border border-brand-400/30 bg-brand-400/10 p-5">
+                            @csrf
+                            <div class="flex flex-wrap items-start justify-between gap-4">
+                                <div>
+                                    <div class="flex items-center gap-2">
+                                        <span class="flex size-10 items-center justify-center rounded-xl {{ $showSupervisorsToStudents ? 'bg-brand-600 text-white' : 'bg-[var(--surface-muted)] text-[var(--text-soft)]' }}">
+                                            <x-ui.icon name="user-check" class="size-5" />
+                                        </span>
+                                        <div>
+                                            <p class="text-sm font-bold text-[var(--text-strong)]">Show Supervisors to Students</p>
+                                            <p class="mt-1 text-xs text-[var(--text-soft)]">{{ $showSupervisorsToStudents ? 'Currently ON' : 'Currently OFF' }}</p>
+                                        </div>
+                                    </div>
+                                    <p class="mt-3 text-sm leading-6 text-[var(--text-soft)]">When enabled, students can open My Supervisor to view the name and phone number of their active assigned supervisor.</p>
+                                </div>
+                                <label class="block min-w-44">
+                                    <span class="text-xs font-bold uppercase tracking-wide text-[var(--text-soft)]">Student visibility</span>
+                                    <select name="settings[0][value]" class="siwes-form-control mt-2">
+                                        <option value="false" @selected(! $showSupervisorsToStudents)>OFF - Hidden</option>
+                                        <option value="true" @selected($showSupervisorsToStudents)>ON - Visible</option>
+                                    </select>
+                                </label>
+                            </div>
+                            <input type="hidden" name="settings[0][group]" value="system">
+                            <input type="hidden" name="settings[0][key]" value="student.show_supervisors">
+                            <input type="hidden" name="settings[0][type]" value="boolean">
+                            <input type="hidden" name="settings[0][is_public]" value="0">
+                            <input type="hidden" name="settings[0][description]" value="Allow students to view their assigned supervisor name and phone number.">
+                            <div class="mt-4 flex justify-end">
+                                <x-ui.button type="submit" icon="save">Save Supervisor Visibility</x-ui.button>
                             </div>
                         </form>
                     @endif

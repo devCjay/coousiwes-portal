@@ -38,6 +38,7 @@ use App\Http\Controllers\Student\PaymentController;
 use App\Http\Controllers\Student\PlacementController;
 use App\Http\Controllers\Student\ProfileDataController as StudentProfileDataController;
 use App\Http\Controllers\Student\ProfileController as StudentProfileController;
+use App\Http\Controllers\Student\SupervisorController as StudentSupervisorController;
 use App\Http\Controllers\Student\TicketController as StudentTicketController;
 use App\Http\Controllers\Supervisor\AssessmentController;
 use App\Http\Controllers\Supervisor\AssignedStudentController;
@@ -491,6 +492,9 @@ Route::middleware('auth:web,admin')->group(function () {
     Route::get('/student/tickets', [StudentTicketController::class, 'index'])
         ->middleware(['otp.verified', 'role.portal:student', 'student.profile.complete'])
         ->name('student.tickets.index');
+    Route::get('/student/supervisor', [StudentSupervisorController::class, 'index'])
+        ->middleware(['otp.verified', 'role.portal:student', 'student.profile.complete'])
+        ->name('student.supervisor.index');
     Route::get('/student/placements/ticket', [PlacementController::class, 'ticket'])
         ->middleware(['otp.verified', 'role.portal:student', 'student.profile.complete', 'student.workshop.paid'])
         ->name('student.placements.ticket');

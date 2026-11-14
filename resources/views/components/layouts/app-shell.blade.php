@@ -14,6 +14,18 @@
         ];
     }
 
+    $studentSupervisorVisible = $role === 'Student'
+        && filter_var(\App\Models\AppSetting::value('student.show_supervisors', false), FILTER_VALIDATE_BOOLEAN);
+
+    if ($studentSupervisorVisible && ! collect($navigation)->contains(fn (array $item): bool => ($item['label'] ?? '') === 'My Supervisor')) {
+        $navigation[] = [
+            'label' => 'My Supervisor',
+            'href' => route('student.supervisor.index'),
+            'active' => request()->routeIs('student.supervisor.*'),
+            'icon' => 'user-check',
+        ];
+    }
+
     $visibleNavigation = collect($navigation)
         ->filter(fn (array $item): bool => $role !== 'Admin' || \App\Support\AdminNavigation::canSee($item))
         ->values();

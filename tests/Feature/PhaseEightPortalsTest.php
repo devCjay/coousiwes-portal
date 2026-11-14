@@ -11,6 +11,7 @@ use App\Models\Faculty;
 use App\Models\Payment;
 use App\Models\Student;
 use App\Models\Supervisor;
+use App\Models\SupervisorStudentAssignment;
 use App\Models\Ticket;
 use App\Models\User;
 use App\Services\StudentManager;
@@ -48,6 +49,39 @@ class PhaseEightPortalsTest extends TestCase
             ->assertSee('Student Placement')
             ->assertSee('Not started')
             ->assertSee('Activation status');
+    }
+
+    public function test_student_my_supervisor_page_respects_visibility_setting(): void
+    {
+        $student = $this->student('my-supervisor@example.test', '2026/PORTAL/020');
+        $supervisor = $this->supervisor('SUP-PORTAL-020');
+        SupervisorStudentAssignment::query()->create([
+            'supervisor_id' => $supervisor->id,
+            'student_id' => $student->id,
+            'assigned_at' => now(),
+        ]);
+
+        $this->actingAs($student->user)
+            ->withSession(['otp.verified' => true])
+            ->get(route('student.supervisor.index'))
+            ->assertOk()
+            ->assertSee('Supervisor details are currently unavailable')
+            ->assertDontSee('href="'.route('student.supervisor.index').'"', false)
+            ->assertDontSee($supervisor->user->name);
+
+        AppSetting::query()->updateOrCreate(
+            ['key' => 'student.show_supervisors'],
+            ['group' => 'system', 'value' => true, 'type' => 'boolean'],
+        );
+
+        $this->actingAs($student->user)
+            ->withSession(['otp.verified' => true])
+            ->get(route('student.supervisor.index'))
+            ->assertOk()
+            ->assertSee('My Supervisor')
+            ->assertSee('href="'.route('student.supervisor.index').'"', false)
+            ->assertSee($supervisor->user->name)
+            ->assertSee($supervisor->user->phone);
     }
 
     public function test_workshop_fee_card_and_gate_apply_when_module_is_active(): void
