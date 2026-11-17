@@ -159,6 +159,12 @@
                                 <td class="whitespace-nowrap px-3 py-3">
                                     <div class="flex items-center gap-2">
                                         <x-ui.button :href="$supervisor['show_url']" variant="secondary" class="px-3 py-2 text-xs">View</x-ui.button>
+                                        @if ($can('coordinators.create') && ! $supervisor['is_coordinator'])
+                                            <form method="POST" action="{{ route('admin.supervisors.make-coordinator', $supervisor['id']) }}" onsubmit="return confirm('Make this supervisor a SIWES coordinator too?');">
+                                                @csrf
+                                                <x-ui.button type="submit" variant="secondary" class="px-3 py-2 text-xs" data-loading-text="Updating...">Make Coordinator</x-ui.button>
+                                            </form>
+                                        @endif
                                         @if (\App\Support\PortalPermission::isRootAdmin(auth('admin')->user()) || $can('supervisors.impersonate'))
                                             <x-ui.button
                                                 :href="route('admin.supervisors.impersonate', $supervisor['id'])"

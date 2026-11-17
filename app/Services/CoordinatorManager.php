@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Department;
 use App\Models\SiwesCoordinator;
+use App\Models\Supervisor;
 use App\Models\User;
 use App\Notifications\CoordinatorLoginDetailsNotification;
 use Illuminate\Support\Facades\DB;
@@ -20,33 +21,63 @@ class CoordinatorManager
         return DB::transaction(function () use ($data): SiwesCoordinator {
             $temporaryPassword = Str::upper(Str::random(4)).'-'.Str::lower(Str::random(4)).'-'.random_int(1000, 9999);
 
-            $user = User::query()->create([
-                'name' => $data['name'],
-                'email' => $data['email'],
-                'phone' => $data['phone'],
-                'password' => Hash::make($temporaryPassword),
-                'status' => SiwesCoordinator::STATUS_ACTIVE,
-                'otp_enabled' => false,
-                'email_verified_at' => now(),
-            ]);
+            $user = User::query()->where('email', $data['email'])->first();
+            $existingSupervisor = $user?->supervisor;
+
+            if ($user && ! $existingSupervisor) {
+                throw new \RuntimeException('This email belongs to another portal account.');
+            }
+
+            if (! $user) {
+                $user = User::query()->create([
+                    'name' => $data['name'],
+                    'email' => $data['email'],
+                    'phone' => $data['phone'],
+                    'password' => Hash::make($temporaryPassword),
+                    'status' => SiwesCoordinator::STATUS_ACTIVE,
+                    'otp_enabled' => false,
+                    'email_verified_at' => now(),
+                ]);
+            }
             $user->assignRole('coordinator');
 
             $coordinator = SiwesCoordinator::query()->create($this->payload($data, $user));
-            $user->notify(new CoordinatorLoginDetailsNotification($temporaryPassword));
+            if (! $existingSupervisor) {
+                $user->notify(new CoordinatorLoginDetailsNotification($temporaryPassword));
 
-            app(WhatsAppNotificationService::class)->send(
-                $user->phone,
-                'coordinator_login_details',
-                "A SIWES coordinator account has been created for you on the COOU SIWES portal.\nEmail: {email}\nTemporary password: {temporary_password}\nLogin: {login_url}",
-                [
-                    'name' => $user->name,
-                    'email' => $user->email,
-                    'temporary_password' => $temporaryPassword,
-                    'login_url' => route('login.coordinator'),
-                ],
-            );
+                app(WhatsAppNotificationService::class)->send(
+                    $user->phone,
+                    'coordinator_login_details',
+                    "A SIWES coordinator account has been created for you on the COOU SIWES portal.\nEmail: {email}\nTemporary password: {temporary_password}\nLogin: {login_url}",
+                    [
+                        'name' => $user->name,
+                        'email' => $user->email,
+                        'temporary_password' => $temporaryPassword,
+                        'login_url' => route('login.coordinator'),
+                    ],
+                );
+            }
 
             return $coordinator;
+        });
+    }
+
+    public function promoteSupervisor(Supervisor $supervisor): SiwesCoordinator
+    {
+        return DB::transaction(function () use ($supervisor): SiwesCoordinator {
+            $user = $supervisor->user()->firstOrFail();
+            $user->assignRole('coordinator');
+
+            return SiwesCoordinator::query()->firstOrCreate(
+                ['user_id' => $user->id],
+                [
+                    'faculty_id' => $supervisor->faculty_id,
+                    'department_id' => $supervisor->department_id,
+                    'staff_no' => $this->generateStaffNo(),
+                    'rank' => $supervisor->rank ?: SiwesCoordinator::RANKS[0],
+                    'status' => SiwesCoordinator::STATUS_ACTIVE,
+                ],
+            );
         });
     }
 
@@ -54,8 +85,14 @@ class CoordinatorManager
     {
         DB::transaction(function () use ($coordinator): void {
             $user = $coordinator->user;
+            $isAlsoSupervisor = $user?->supervisor()->exists() === true;
             $coordinator->forceDelete();
-            $user?->delete();
+
+            if ($isAlsoSupervisor) {
+                $user?->removeRole('coordinator');
+            } else {
+                $user?->delete();
+            }
         });
     }
 

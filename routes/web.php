@@ -378,6 +378,9 @@ Route::middleware('auth:web,admin')->group(function () {
         Route::put('/supervisors/{supervisor}', [SupervisorController::class, 'update'])
             ->middleware('permission:supervisors.update')
             ->name('supervisors.update');
+        Route::post('/supervisors/{supervisor}/make-coordinator', [SupervisorController::class, 'makeCoordinator'])
+            ->middleware('permission:coordinators.create')
+            ->name('supervisors.make-coordinator');
         Route::post('/supervisors/{supervisor}/suspend', [SupervisorController::class, 'suspend'])
             ->middleware('permission:supervisors.suspend')
             ->name('supervisors.suspend');

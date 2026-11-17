@@ -95,6 +95,82 @@ class PhaseTenCoordinatorPortalTest extends TestCase
         $this->assertSame(1, SiwesCoordinator::query()->where('staff_no', 'COR-0001')->count());
     }
 
+    public function test_existing_supervisor_can_be_promoted_to_coordinator_without_creating_another_user(): void
+    {
+        $admin = $this->admin(['coordinators.view', 'coordinators.create']);
+        $department = Department::query()->where('is_active', true)->firstOrFail();
+        $user = User::query()->create([
+            'name' => 'Supervisor Coordinator',
+            'email' => 'shared.supervisor@example.test',
+            'phone' => '08030000009',
+            'password' => Hash::make('password'),
+            'status' => 'active',
+            'email_verified_at' => now(),
+        ]);
+        $user->assignRole('supervisor');
+        $supervisor = Supervisor::query()->create([
+            'user_id' => $user->id,
+            'staff_no' => 'SUP-SHARED-001',
+            'organization' => 'COOU',
+            'faculty_id' => $department->faculty_id,
+            'department_id' => $department->id,
+            'department' => $department->name,
+            'rank' => 'Lecturer 1',
+            'status' => Supervisor::STATUS_ACTIVE,
+        ]);
+
+        $this->actingAs($admin, 'admin')
+            ->withSession(['otp.verified' => true])
+            ->postJson(route('admin.supervisors.make-coordinator', $supervisor))
+            ->assertOk()
+            ->assertJsonPath('message', 'Supervisor is now a SIWES coordinator.');
+
+        $this->assertSame(1, User::query()->where('email', $user->email)->count());
+        $this->assertDatabaseHas('siwes_coordinators', [
+            'user_id' => $user->id,
+            'department_id' => $department->id,
+        ]);
+        $this->assertTrue($user->fresh()->hasRole('coordinator'));
+    }
+
+    public function test_coordinator_creation_accepts_an_existing_supervisor_email(): void
+    {
+        $admin = $this->admin(['coordinators.view', 'coordinators.create']);
+        $department = Department::query()->where('is_active', true)->firstOrFail();
+        $user = User::query()->create([
+            'name' => 'Existing Supervisor',
+            'email' => 'existing.supervisor@example.test',
+            'phone' => '08030000008',
+            'password' => Hash::make('password'),
+            'status' => 'active',
+            'email_verified_at' => now(),
+        ]);
+        $user->assignRole('supervisor');
+        Supervisor::query()->create([
+            'user_id' => $user->id,
+            'staff_no' => 'SUP-SHARED-002',
+            'organization' => 'COOU',
+            'department_id' => $department->id,
+            'status' => Supervisor::STATUS_ACTIVE,
+        ]);
+
+        $this->actingAs($admin, 'admin')
+            ->withSession(['otp.verified' => true])
+            ->postJson(route('admin.coordinators.store'), [
+                'name' => $user->name,
+                'email' => $user->email,
+                'phone' => $user->phone,
+                'faculty_id' => $department->faculty_id,
+                'department_id' => $department->id,
+                'rank' => 'Lecturer 1',
+            ])
+            ->assertOk()
+            ->assertJsonPath('message', 'SIWES coordinator created.');
+
+        $this->assertSame(1, User::query()->where('email', $user->email)->count());
+        $this->assertTrue($user->fresh()->hasRole('coordinator'));
+    }
+
     public function test_coordinator_students_page_and_export_are_limited_to_assigned_department(): void
     {
         $department = Department::query()->where('code', 'AGE')->firstOrFail();

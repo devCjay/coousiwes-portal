@@ -15,6 +15,7 @@ use App\Models\StudentPlacement;
 use App\Models\Supervisor;
 use App\Models\SupervisorStudentAssignment;
 use App\Services\AuditLogger;
+use App\Services\CoordinatorManager;
 use App\Services\SupervisorManager;
 use App\Support\AjaxResponse;
 use Illuminate\Http\JsonResponse;
@@ -32,6 +33,7 @@ class SupervisorController extends Controller
 {
     public function __construct(
         private readonly AuditLogger $auditLogger,
+        private readonly CoordinatorManager $coordinatorManager,
         private readonly SupervisorManager $supervisorManager,
     ) {}
 
@@ -122,6 +124,20 @@ class SupervisorController extends Controller
         ]);
 
         return AjaxResponse::success($request, 'Supervisor updated.');
+    }
+
+    public function makeCoordinator(Request $request, Supervisor $supervisor): JsonResponse|RedirectResponse
+    {
+        abort_unless($request->user()?->can('coordinators.create'), 403);
+
+        $coordinator = $this->coordinatorManager->promoteSupervisor($supervisor);
+
+        $this->auditLogger->record('coordinators.promoted_from_supervisor', $request->user(), $request, $coordinator, [
+            'supervisor_id' => $supervisor->id,
+            'user_id' => $supervisor->user_id,
+        ]);
+
+        return AjaxResponse::success($request, 'Supervisor is now a SIWES coordinator.');
     }
 
     public function show(Request $request, Supervisor $supervisor): View
@@ -222,7 +238,7 @@ class SupervisorController extends Controller
     {
         return Supervisor::query()
             ->with([
-                'user',
+                'user.siwesCoordinator',
                 'faculty',
                 'academicDepartment',
                 'activeAssignments.student.placement',
@@ -273,6 +289,7 @@ class SupervisorController extends Controller
                     'show_url' => route('admin.supervisors.show', $supervisor),
                     'delete_url' => route('admin.supervisors.destroy', $supervisor),
                     'status' => $supervisor->status,
+                    'is_coordinator' => $supervisor->user?->siwesCoordinator !== null,
                 ];
             });
     }
