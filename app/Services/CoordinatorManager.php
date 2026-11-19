@@ -7,6 +7,7 @@ use App\Models\SiwesCoordinator;
 use App\Models\Supervisor;
 use App\Models\User;
 use App\Notifications\CoordinatorLoginDetailsNotification;
+use App\Notifications\SupervisorCoordinatorPromotionNotification;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
@@ -56,6 +57,8 @@ class CoordinatorManager
                         'login_url' => route('login.coordinator'),
                     ],
                 );
+            } else {
+                $user->notify(new SupervisorCoordinatorPromotionNotification);
             }
 
             return $coordinator;
@@ -68,7 +71,7 @@ class CoordinatorManager
             $user = $supervisor->user()->firstOrFail();
             $user->assignRole('coordinator');
 
-            return SiwesCoordinator::query()->firstOrCreate(
+            $coordinator = SiwesCoordinator::query()->firstOrCreate(
                 ['user_id' => $user->id],
                 [
                     'faculty_id' => $supervisor->faculty_id,
@@ -78,6 +81,12 @@ class CoordinatorManager
                     'status' => SiwesCoordinator::STATUS_ACTIVE,
                 ],
             );
+
+            if ($coordinator->wasRecentlyCreated) {
+                $user->notify(new SupervisorCoordinatorPromotionNotification);
+            }
+
+            return $coordinator;
         });
     }
 
