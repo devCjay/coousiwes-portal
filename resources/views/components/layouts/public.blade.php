@@ -92,7 +92,7 @@
                 </div>
             </div>
         @endif
-        @if ($lateRegistrationEnabled)
+        @if ($lateRegistrationEnabled && request()->routeIs('home'))
             <div id="late-registration-announcement" class="fixed inset-0 z-[80] grid place-items-center bg-brand-950/65 p-4 opacity-0 transition duration-300" role="dialog" aria-modal="true" aria-labelledby="late-registration-title">
                 <div class="w-[min(32rem,100%)] translate-y-4 rounded-2xl border border-brand-400/30 bg-[var(--surface-raised)] p-6 shadow-[0_25px_80px_rgb(0_81_54_/_0.3)] transition duration-300" data-late-registration-panel>
                     <div class="flex items-start gap-4">
