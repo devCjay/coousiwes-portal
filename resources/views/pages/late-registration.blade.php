@@ -2,7 +2,7 @@
     <main class="mx-auto w-full max-w-4xl px-4 py-12 sm:px-6 lg:py-20">
         <div class="mb-8 max-w-2xl"><p class="text-sm font-bold uppercase tracking-[0.18em] text-brand-600">COOU SIWES Portal</p><h1 class="mt-3 text-3xl font-black text-[var(--text-strong)] sm:text-5xl">Late Registration</h1><p class="mt-3 text-[var(--text-soft)]">Submit your information and payment receipt for review by the SIWES administration team.</p></div>
         @if (session('status'))
-            <div data-late-success class="fixed inset-0 z-[90] grid place-items-center bg-brand-950/55 p-4 opacity-0 transition duration-300" role="alertdialog" aria-modal="true">
+            <div data-late-success class="fixed inset-0 z-[90] grid place-items-center bg-black/55 p-4 opacity-0 backdrop-blur-sm transition-opacity duration-300" role="alertdialog" aria-modal="true">
                 <div class="w-[min(30rem,100%)] max-w-lg translate-y-3 rounded-2xl border border-brand-400/30 bg-[var(--surface-raised)] px-7 py-8 text-center shadow-[0_25px_80px_rgb(0_81_54_/_0.3)] transition duration-300" data-late-success-panel>
                     <span class="mx-auto grid size-16 place-items-center rounded-full bg-brand-700 text-white shadow-[0_12px_28px_rgb(0_81_54_/_0.28)]"><x-ui.icon name="check" class="size-8" /></span>
                     <h2 class="mt-5 text-xl font-black text-[var(--text-strong)]">Registration successful</h2>
