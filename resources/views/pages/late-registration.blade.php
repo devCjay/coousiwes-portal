@@ -3,11 +3,11 @@
         <div class="mb-8 max-w-2xl"><p class="text-sm font-bold uppercase tracking-[0.18em] text-brand-600">COOU SIWES Portal</p><h1 class="mt-3 text-3xl font-black text-[var(--text-strong)] sm:text-5xl">Late Registration</h1><p class="mt-3 text-[var(--text-soft)]">Submit your information and payment receipt for review by the SIWES administration team.</p></div>
         @if (session('status'))
             <div data-late-success class="fixed inset-0 z-[90] grid place-items-center bg-brand-950/55 p-4 opacity-0 transition duration-300" role="alertdialog" aria-modal="true">
-                <div class="w-[min(30rem,100%)] max-w-lg translate-y-3 rounded-2xl border border-brand-400/30 bg-[var(--surface-raised)] p-7 text-center shadow-[0_25px_80px_rgb(0_81_54_/_0.3)] transition duration-300" data-late-success-panel>
-                    <span class="mx-auto grid size-14 place-items-center rounded-full bg-brand-500/15 text-brand-700 dark:text-brand-200"><x-ui.icon name="check" class="size-7" /></span>
-                    <h2 class="mt-4 text-xl font-black text-[var(--text-strong)]">Registration successful</h2>
-                    <p class="mt-3 text-sm leading-6 text-[var(--text-soft)]">Registration succesful you will receive a confirmation email containing your SIWES Portal login once your payment is verified</p>
-                    <button type="button" data-late-success-close class="mt-6 rounded-lg bg-brand-600 px-5 py-2.5 text-sm font-bold text-white hover:bg-brand-700">Continue</button>
+                <div class="w-[min(30rem,100%)] max-w-lg translate-y-3 rounded-2xl border border-brand-400/30 bg-[var(--surface-raised)] px-7 py-8 text-center shadow-[0_25px_80px_rgb(0_81_54_/_0.3)] transition duration-300" data-late-success-panel>
+                    <span class="mx-auto grid size-16 place-items-center rounded-full bg-brand-700 text-white shadow-[0_12px_28px_rgb(0_81_54_/_0.28)]"><x-ui.icon name="check" class="size-8" /></span>
+                    <h2 class="mt-5 text-xl font-black text-[var(--text-strong)]">Registration successful</h2>
+                    <p class="mx-auto mt-3 max-w-sm text-sm leading-6 text-[var(--text-soft)]">Registration succesful you will receive a confirmation email containing your SIWES Portal login once your payment is verified</p>
+                    <button type="button" data-late-success-close class="mt-7 min-w-32 rounded-lg bg-brand-700 px-5 py-2.5 text-sm font-bold text-white shadow-glow hover:bg-brand-800">OK</button>
                 </div>
             </div>
             <script>
@@ -41,10 +41,14 @@
             if (!file) return;
             if (file.type.startsWith('image/')) {
                 const image = document.createElement('img');
-                image.src = URL.createObjectURL(file);
-                image.alt = 'Selected payment receipt preview';
-                image.className = 'max-h-72 w-full rounded-lg object-contain';
-                preview.append(image);
+                const reader = new FileReader();
+                reader.onload = () => {
+                    image.src = String(reader.result || '');
+                    image.alt = 'Selected payment receipt preview';
+                    image.className = 'max-h-72 w-full rounded-lg object-contain';
+                    preview.append(image);
+                };
+                reader.readAsDataURL(file);
                 return;
             }
             preview.innerHTML = `<div class="flex items-center gap-3 text-sm font-semibold text-[var(--text-strong)]"><span class="grid size-10 place-items-center rounded-lg bg-brand-500/15 text-brand-700">PDF</span><span class="min-w-0 truncate">${file.name}</span></div>`;
