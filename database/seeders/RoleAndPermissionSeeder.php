@@ -64,6 +64,9 @@ class RoleAndPermissionSeeder extends Seeder
             'roles.manage',
             'audit.view',
             'notifications.manage',
+            'late-registrations.view',
+            'late-registrations.approve',
+            'late-registrations.reject',
         ];
 
         foreach ($permissions as $permission) {

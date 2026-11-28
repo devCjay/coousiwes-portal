@@ -22,6 +22,10 @@
         $settingValue = fn (string $key, mixed $default = null) => $allSettings->get($key)?->value ?? $default;
         $maintenanceEnabled = filter_var($settingValue('system.maintenance_mode', false), FILTER_VALIDATE_BOOLEAN);
         $showSupervisorsToStudents = filter_var($settingValue('student.show_supervisors', false), FILTER_VALIDATE_BOOLEAN);
+        $lateRegistrationEnabled = filter_var($settingValue('late_registration.enabled', false), FILTER_VALIDATE_BOOLEAN);
+        $lateRegistrationTitle = $settingValue('late_registration.title', 'Late Registration Is Open');
+        $lateRegistrationMessage = $settingValue('late_registration.message', 'Submit your details and payment receipt for SIWES late registration review.');
+        $lateRegistrationButton = $settingValue('late_registration.button_text', 'Register Now');
         $mailSchemeValue = strtolower((string) $settingValue('mail.scheme', config('mail.mailers.smtp.scheme')));
         $mailSchemeValue = in_array($mailSchemeValue, ['ssl', 'smtps'], true) ? 'smtps' : '';
         $paymentFields = [
@@ -191,6 +195,35 @@
                     <p class="mt-1 text-sm text-[var(--text-soft)]">SMTP host, credentials, sender identity, and live connection test.</p>
                 </div>
                 <div class="flex flex-wrap gap-2">
+                    @if ($canUpdateSettings)
+                        <form method="POST" action="{{ route('admin.settings.bulk') }}" class="mb-5 rounded-xl border border-brand-400/30 bg-brand-400/10 p-5">
+                            @csrf
+                            <div class="flex flex-wrap items-start justify-between gap-4">
+                                <div>
+                                    <div class="flex items-center gap-2">
+                                        <span class="flex size-10 items-center justify-center rounded-xl {{ $lateRegistrationEnabled ? 'bg-brand-600 text-white' : 'bg-[var(--surface-muted)] text-[var(--text-soft)]' }}"><x-ui.icon name="clock" class="size-5" /></span>
+                                        <div><p class="text-sm font-bold text-[var(--text-strong)]">Late Registration</p><p class="mt-1 text-xs text-[var(--text-soft)]">{{ $lateRegistrationEnabled ? 'Currently ON' : 'Currently OFF' }}</p></div>
+                                    </div>
+                                    <p class="mt-3 text-sm leading-6 text-[var(--text-soft)]">When enabled, a public registration notice is shown and approved submissions can be converted into student accounts.</p>
+                                </div>
+                                <select name="settings[0][value]" class="siwes-form-control min-w-44">
+                                    <option value="false" @selected(! $lateRegistrationEnabled)>OFF - Hidden</option>
+                                    <option value="true" @selected($lateRegistrationEnabled)>ON - Open</option>
+                                </select>
+                            </div>
+                            <div class="mt-4 grid gap-3 md:grid-cols-3">
+                                <label class="text-sm font-semibold text-[var(--text-strong)]">Modal title<input name="settings[1][value]" value="{{ $lateRegistrationTitle }}" class="siwes-form-control mt-2"></label>
+                                <label class="text-sm font-semibold text-[var(--text-strong)]">Modal message<textarea name="settings[2][value]" rows="2" class="siwes-form-control mt-2">{{ $lateRegistrationMessage }}</textarea></label>
+                                <label class="text-sm font-semibold text-[var(--text-strong)]">Button text<input name="settings[3][value]" value="{{ $lateRegistrationButton }}" class="siwes-form-control mt-2"></label>
+                            </div>
+                            <input type="hidden" name="settings[0][group]" value="late_registration"><input type="hidden" name="settings[0][key]" value="late_registration.enabled"><input type="hidden" name="settings[0][type]" value="boolean">
+                            <input type="hidden" name="settings[1][group]" value="late_registration"><input type="hidden" name="settings[1][key]" value="late_registration.title"><input type="hidden" name="settings[1][type]" value="string">
+                            <input type="hidden" name="settings[2][group]" value="late_registration"><input type="hidden" name="settings[2][key]" value="late_registration.message"><input type="hidden" name="settings[2][type]" value="string">
+                            <input type="hidden" name="settings[3][group]" value="late_registration"><input type="hidden" name="settings[3][key]" value="late_registration.button_text"><input type="hidden" name="settings[3][type]" value="string">
+                            <div class="mt-4 flex justify-end"><x-ui.button type="submit" icon="save">Save Late Registration</x-ui.button></div>
+                        </form>
+                    @endif
+
                     @if ($canUpdateSettings)
                         <x-ui.button type="button" data-modal-target="#email-settings-modal">Configure Email</x-ui.button>
                         <x-ui.button type="button" variant="secondary" data-modal-target="#email-test-modal">Test Connection</x-ui.button>

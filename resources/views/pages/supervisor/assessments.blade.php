@@ -3,7 +3,7 @@
     $navigation = [
         ['label' => 'Dashboard', 'href' => route('supervisor.dashboard'), 'icon' => 'D'],
         ['label' => 'Assigned Students', 'href' => route('supervisor.students.index'), 'icon' => 'S'],
-        ['label' => 'Grade Log Book', 'href' => route('supervisor.assessments.index'), 'active' => true, 'icon' => 'A'],
+        ['label' => 'Assessment Score Sheet', 'href' => route('supervisor.assessments.index'), 'active' => true, 'icon' => 'A'],
     ];
 @endphp
 

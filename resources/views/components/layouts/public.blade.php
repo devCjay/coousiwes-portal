@@ -18,6 +18,17 @@
     $welcomeTitle = (string) ($welcomeSettings['site.welcome.title'] ?? 'Welcome to COOU SIWES');
     $welcomeMessage = (string) ($welcomeSettings['site.welcome.message'] ?? '');
     $welcomeDuration = max(3, (int) ($welcomeSettings['site.welcome.duration_seconds'] ?? 6));
+    $lateRegistrationEnabled = false;
+    $lateRegistrationTitle = 'Late Registration Is Open';
+    $lateRegistrationMessage = 'Submit your details and payment receipt for SIWES late registration review.';
+    $lateRegistrationButton = 'Register Now';
+    if (\Illuminate\Support\Facades\Schema::hasTable('app_settings')) {
+        $lateSettings = \App\Models\AppSetting::query()->whereIn('key', ['late_registration.enabled', 'late_registration.title', 'late_registration.message', 'late_registration.button_text'])->pluck('value', 'key');
+        $lateRegistrationEnabled = filter_var($lateSettings['late_registration.enabled'] ?? false, FILTER_VALIDATE_BOOLEAN);
+        $lateRegistrationTitle = (string) ($lateSettings['late_registration.title'] ?? $lateRegistrationTitle);
+        $lateRegistrationMessage = (string) ($lateSettings['late_registration.message'] ?? $lateRegistrationMessage);
+        $lateRegistrationButton = (string) ($lateSettings['late_registration.button_text'] ?? $lateRegistrationButton);
+    }
 @endphp
 
 <!DOCTYPE html>
@@ -80,6 +91,26 @@
                     </button>
                 </div>
             </div>
+        @endif
+        @if ($lateRegistrationEnabled)
+            <div id="late-registration-announcement" class="fixed inset-0 z-[80] grid place-items-center bg-brand-950/65 p-4 opacity-0 transition duration-300" role="dialog" aria-modal="true" aria-labelledby="late-registration-title">
+                <div class="w-[min(32rem,100%)] translate-y-4 rounded-2xl border border-brand-400/30 bg-[var(--surface-raised)] p-6 shadow-[0_25px_80px_rgb(0_81_54_/_0.3)] transition duration-300" data-late-registration-panel>
+                    <div class="flex items-start gap-4">
+                        <span class="grid size-12 shrink-0 place-items-center rounded-xl bg-brand-500/15 text-brand-700 dark:text-brand-200"><x-ui.icon name="clock" class="size-6" /></span>
+                        <div class="min-w-0"><h2 id="late-registration-title" class="text-lg font-bold text-[var(--text-strong)]">{{ $lateRegistrationTitle }}</h2><p class="mt-2 text-sm leading-6 text-[var(--text-soft)]">{{ $lateRegistrationMessage }}</p></div>
+                        <button type="button" data-late-registration-close class="grid size-8 shrink-0 place-items-center rounded-lg text-[var(--text-soft)] hover:bg-[var(--surface-muted)]" aria-label="Close late registration notice"><x-ui.icon name="x" class="size-4" /></button>
+                    </div>
+                    <div class="mt-6 flex justify-end gap-2"><button type="button" data-late-registration-close class="rounded-lg border border-[var(--line)] px-4 py-2 text-sm font-semibold text-[var(--text-strong)]">Later</button><a href="{{ route('late-registration.create') }}" class="rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white shadow-glow hover:bg-brand-700">{{ $lateRegistrationButton }}</a></div>
+                </div>
+            </div>
+            <script>
+                document.addEventListener('DOMContentLoaded', () => {
+                    const modal = document.querySelector('#late-registration-announcement');
+                    if (!modal) return;
+                    requestAnimationFrame(() => { modal.classList.remove('opacity-0'); modal.querySelector('[data-late-registration-panel]')?.classList.remove('translate-y-4'); });
+                    modal.querySelectorAll('[data-late-registration-close]').forEach((button) => button.addEventListener('click', () => { modal.classList.add('opacity-0'); modal.querySelector('[data-late-registration-panel]')?.classList.add('translate-y-4'); setTimeout(() => modal.remove(), 300); }));
+                });
+            </script>
         @endif
     </body>
 </html>

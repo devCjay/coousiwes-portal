@@ -14,6 +14,17 @@
         ];
     }
 
+    if ($role === 'Admin'
+        && filter_var(\App\Models\AppSetting::value('late_registration.enabled', false), FILTER_VALIDATE_BOOLEAN)
+        && ! collect($navigation)->contains(fn (array $item): bool => ($item['label'] ?? '') === 'Late Registration')) {
+        $navigation[] = [
+            'label' => 'Late Registration',
+            'href' => route('admin.late-registrations.index'),
+            'active' => request()->routeIs('admin.late-registrations.*'),
+            'icon' => 'clock',
+        ];
+    }
+
     $studentSupervisorVisible = $role === 'Student'
         && filter_var(\App\Models\AppSetting::value('student.show_supervisors', false), FILTER_VALIDATE_BOOLEAN);
 
@@ -29,6 +40,11 @@
     $visibleNavigation = collect($navigation)
         ->filter(fn (array $item): bool => $role !== 'Admin' || \App\Support\AdminNavigation::canSee($item))
         ->values();
+
+    $portalUser = auth('web')->user();
+    $availablePortals = $portalUser instanceof \App\Models\User
+        ? $portalUser->availablePortals()
+        : [];
 @endphp
 
 <!DOCTYPE html>
@@ -126,6 +142,20 @@
                                         <x-ui.icon name="key-round" class="size-4" />
                                         Change Password
                                     </a>
+                                    @if (count($availablePortals) > 1)
+                                        <div class="my-1 border-t border-[var(--line)]"></div>
+                                        <p class="px-3 py-1.5 text-[10px] font-bold uppercase tracking-wide text-[var(--text-soft)]">Switch Portal</p>
+                                        @foreach ($availablePortals as $availablePortal)
+                                            <form method="POST" action="{{ route('portal.switch') }}" data-ajax="false">
+                                                @csrf
+                                                <input type="hidden" name="portal" value="{{ $availablePortal }}">
+                                                <button type="submit" class="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm font-medium text-[var(--text-strong)] theme-transition hover:bg-[var(--surface-muted)]" @disabled($availablePortal === request()->session()->get('auth.portal'))>
+                                                    <x-ui.icon name="{{ $availablePortal === 'coordinator' ? 'user-check' : ($availablePortal === 'supervisor' ? 'users' : 'graduation-cap') }}" class="size-4" />
+                                                    {{ ucfirst($availablePortal) }} Portal
+                                                </button>
+                                            </form>
+                                        @endforeach
+                                    @endif
                                     <form method="POST" action="{{ route('logout') }}" data-ajax="false">
                                         @csrf
                                         <button type="submit" class="flex w-full items-center gap-2 rounded-md px-3 py-2 text-left text-sm font-medium text-rose-600 theme-transition hover:bg-rose-500/10 dark:text-rose-200">

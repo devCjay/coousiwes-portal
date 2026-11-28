@@ -20,6 +20,7 @@ use App\Http\Controllers\Admin\SupervisorAssignmentController;
 use App\Http\Controllers\Admin\SupervisorController;
 use App\Http\Controllers\Admin\SupervisorImpersonationController;
 use App\Http\Controllers\Admin\TicketController;
+use App\Http\Controllers\Admin\LateRegistrationController as AdminLateRegistrationController;
 use App\Http\Controllers\AccountPasswordController;
 use App\Http\Controllers\Auth\AuthenticatedSessionController;
 use App\Http\Controllers\Auth\OtpChallengeController;
@@ -29,6 +30,7 @@ use App\Http\Controllers\Coordinator\LogbookGradeSheetController as CoordinatorL
 use App\Http\Controllers\Coordinator\StudentController as CoordinatorStudentController;
 use App\Http\Controllers\Cron\StudentImportCronController;
 use App\Http\Controllers\Cron\MaintenanceEmailCronController;
+use App\Http\Controllers\PortalSwitchController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\NotificationCenterController;
 use App\Http\Controllers\ProfileController;
@@ -45,9 +47,15 @@ use App\Http\Controllers\Supervisor\AssignedStudentController;
 use App\Http\Controllers\Supervisor\DashboardController as SupervisorDashboardController;
 use App\Http\Controllers\Supervisor\ProfileController as SupervisorProfileController;
 use App\Http\Controllers\Webhooks\KorapayWebhookController;
+use App\Http\Controllers\LateRegistrationController;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->name('home');
+
+Route::get('/late-registration', [LateRegistrationController::class, 'create'])->name('late-registration.create');
+Route::post('/late-registration', [LateRegistrationController::class, 'store'])
+    ->middleware('throttle:late-registration')
+    ->name('late-registration.store');
 
 Route::get('/cron/student-imports/process', StudentImportCronController::class)
     ->middleware('throttle:cron')
@@ -90,6 +98,8 @@ Route::middleware('guest:web,admin')->group(function () {
     Route::post('/reset-password', [PasswordResetController::class, 'update'])
         ->middleware('throttle:6,1')
         ->name('password.update');
+
+
 });
 
 Route::middleware('auth:web,admin')->group(function () {
@@ -104,6 +114,10 @@ Route::middleware('auth:web,admin')->group(function () {
         ->name('otp.resend');
 
     Route::post('/logout', [AuthenticatedSessionController::class, 'destroy'])->name('logout');
+
+    Route::post('/portal/switch', [PortalSwitchController::class, 'switch'])
+        ->middleware(['otp.verified', 'throttle:30,1'])
+        ->name('portal.switch');
 
     Route::get('/notifications', [NotificationCenterController::class, 'index'])
         ->middleware('otp.verified')
@@ -224,7 +238,7 @@ Route::middleware('auth:web,admin')->group(function () {
             ->middleware('permission:settings.update')
             ->name('settings.update');
 
-        Route::get('/notices', [NoticeController::class, 'index'])
+    Route::get('/notices', [NoticeController::class, 'index'])
             ->middleware('permission:settings.view')
             ->name('notices.index');
         Route::post('/notices', [NoticeController::class, 'store'])
@@ -233,6 +247,19 @@ Route::middleware('auth:web,admin')->group(function () {
         Route::put('/notices/{notice}', [NoticeController::class, 'update'])
             ->middleware('permission:settings.update')
             ->name('notices.update');
+
+        Route::get('/late-registrations', [AdminLateRegistrationController::class, 'index'])
+            ->middleware('permission:late-registrations.view')
+            ->name('late-registrations.index');
+        Route::get('/late-registrations/{lateRegistration}/receipt', [AdminLateRegistrationController::class, 'receipt'])
+            ->middleware('permission:late-registrations.view')
+            ->name('late-registrations.receipt');
+        Route::post('/late-registrations/{lateRegistration}/approve', [AdminLateRegistrationController::class, 'approve'])
+            ->middleware('permission:late-registrations.approve')
+            ->name('late-registrations.approve');
+        Route::delete('/late-registrations/{lateRegistration}', [AdminLateRegistrationController::class, 'reject'])
+            ->middleware('permission:late-registrations.reject')
+            ->name('late-registrations.reject');
 
         Route::middleware('role.portal:super-admin')->prefix('control')->name('control.')->group(function () {
             Route::get('/', ControlCenterController::class)
@@ -434,6 +461,8 @@ Route::middleware('auth:web,admin')->group(function () {
     Route::post('/supervisor/assessments', [AssessmentController::class, 'store'])
         ->middleware(['otp.verified', 'role.portal:supervisor', 'supervisor.profile.complete'])
         ->name('supervisor.assessments.store');
+
+      
 
     Route::get('/coordinator/dashboard', CoordinatorDashboardController::class)
         ->middleware(['otp.verified', 'role.portal:coordinator'])

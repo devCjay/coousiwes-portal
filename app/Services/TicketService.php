@@ -83,6 +83,7 @@ class TicketService
                 throw new \RuntimeException('Ticket has already been assigned to another student.');
             }
 
+        
             if ($ticket->student_id === null) {
                 $ticket->update([
                     'student_id' => $student->id,

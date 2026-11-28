@@ -171,6 +171,49 @@ class PhaseTenCoordinatorPortalTest extends TestCase
         $this->assertTrue($user->fresh()->hasRole('coordinator'));
     }
 
+    public function test_shared_supervisor_coordinator_can_switch_to_coordinator_portal(): void
+    {
+        $department = Department::query()->where('is_active', true)->firstOrFail();
+        $user = User::query()->create([
+            'name' => 'Portal Switch User',
+            'email' => 'portal.switch@example.test',
+            'phone' => '08030000007',
+            'password' => Hash::make('password'),
+            'status' => 'active',
+            'email_verified_at' => now(),
+        ]);
+        $user->assignRole(['supervisor', 'coordinator']);
+
+        Supervisor::query()->create([
+            'user_id' => $user->id,
+            'staff_no' => 'SUP-SWITCH-001',
+            'organization' => 'COOU',
+            'faculty_id' => $department->faculty_id,
+            'department_id' => $department->id,
+            'department' => $department->name,
+            'rank' => 'Lecturer 1',
+            'status' => Supervisor::STATUS_ACTIVE,
+        ]);
+        SiwesCoordinator::query()->create([
+            'user_id' => $user->id,
+            'faculty_id' => $department->faculty_id,
+            'department_id' => $department->id,
+            'staff_no' => 'COR-SWITCH-001',
+            'rank' => 'Lecturer 1',
+            'status' => SiwesCoordinator::STATUS_ACTIVE,
+        ]);
+
+        $this->actingAs($user, 'web')
+            ->withSession([
+                'otp.verified' => true,
+                'auth.portal' => 'supervisor',
+            ])
+            ->post(route('portal.switch'), ['portal' => 'coordinator'])
+            ->assertRedirect(route('coordinator.dashboard'));
+
+        $this->assertSame('coordinator', session('auth.portal'));
+    }
+
     public function test_coordinator_students_page_and_export_are_limited_to_assigned_department(): void
     {
         $department = Department::query()->where('code', 'AGE')->firstOrFail();

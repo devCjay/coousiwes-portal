@@ -200,6 +200,10 @@ class AcademicStructureSeeder extends Seeder
             ['group' => 'notifications', 'key' => 'notifications.push_enabled', 'value' => true, 'type' => 'boolean', 'is_public' => false],
             ['group' => 'system', 'key' => 'system.maintenance_mode', 'value' => false, 'type' => 'boolean', 'is_public' => false],
             ['group' => 'system', 'key' => 'student.show_supervisors', 'value' => false, 'type' => 'boolean', 'is_public' => false, 'description' => 'Allow students to view their assigned supervisor name and phone number.'],
+            ['group' => 'late_registration', 'key' => 'late_registration.enabled', 'value' => false, 'type' => 'boolean', 'is_public' => true, 'description' => 'Allow public late registration submissions.'],
+            ['group' => 'late_registration', 'key' => 'late_registration.title', 'value' => 'Late Registration Is Open', 'type' => 'string', 'is_public' => true],
+            ['group' => 'late_registration', 'key' => 'late_registration.message', 'value' => 'Submit your details and payment receipt for SIWES late registration review.', 'type' => 'string', 'is_public' => true],
+            ['group' => 'late_registration', 'key' => 'late_registration.button_text', 'value' => 'Register Now', 'type' => 'string', 'is_public' => true],
         ];
     }
 

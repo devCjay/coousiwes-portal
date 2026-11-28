@@ -1,0 +1,13 @@
+<x-layouts.public title="Late Registration">
+    <main class="mx-auto w-full max-w-4xl px-4 py-12 sm:px-6 lg:py-20">
+        <div class="mb-8 max-w-2xl"><p class="text-sm font-bold uppercase tracking-[0.18em] text-brand-600">COOU SIWES Portal</p><h1 class="mt-3 text-3xl font-black text-[var(--text-strong)] sm:text-5xl">Late Registration</h1><p class="mt-3 text-[var(--text-soft)]">Submit your information and payment receipt for review by the SIWES administration team.</p></div>
+        @if (session('status'))<x-ui.alert title="Submitted" tone="success">{{ session('status') }}</x-ui.alert>@endif
+        @if ($errors->any())<x-ui.alert title="Please review the form" tone="danger">{{ $errors->first() }}</x-ui.alert>@endif
+        <form method="POST" action="{{ route('late-registration.store') }}" enctype="multipart/form-data" class="grid gap-6 rounded-2xl border border-[var(--line)] bg-[var(--surface-raised)] p-5 shadow-[0_20px_60px_rgb(8_15_12_/_0.08)] sm:p-8">
+            @csrf
+            <div class="grid gap-5 sm:grid-cols-2"><x-ui.input label="Surname" name="surname" required /><x-ui.input label="First Name" name="first_name" required /><x-ui.input label="Last Name" name="last_name" /><x-ui.input label="Reg No" name="reg_no" required placeholder="2026/CSC/001" /><x-ui.input label="Email Address" type="email" name="email" required /></div>
+            <label class="block"><span class="text-sm font-semibold text-[var(--text-strong)]">Payment Receipt</span><input type="file" name="payment_receipt" accept=".jpg,.jpeg,.png,.webp,.pdf" required class="siwes-form-control mt-2 file:mr-3 file:rounded-lg file:border-0 file:bg-brand-600 file:px-3 file:py-2 file:font-semibold file:text-white"><span class="mt-2 block text-xs text-[var(--text-soft)]">JPG, PNG, WEBP, or PDF up to 5MB.</span></label>
+            <div class="flex flex-wrap justify-end gap-3 border-t border-[var(--line)] pt-5"><a href="{{ route('home') }}" class="rounded-lg border border-[var(--line)] px-5 py-3 text-sm font-semibold text-[var(--text-strong)]">Back Home</a><button type="submit" class="rounded-lg bg-brand-600 px-5 py-3 text-sm font-semibold text-white shadow-glow hover:bg-brand-700">Submit Registration</button></div>
+        </form>
+    </main>
+</x-layouts.public>

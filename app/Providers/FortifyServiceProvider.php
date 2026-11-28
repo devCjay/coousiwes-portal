@@ -55,6 +55,8 @@ class FortifyServiceProvider extends ServiceProvider
 
         RateLimiter::for('cron', fn (Request $request) => Limit::perMinute(12)->by($request->ip().'|cron'));
 
+        RateLimiter::for('late-registration', fn (Request $request) => Limit::perMinute(5)->by($request->ip().'|late-registration'));
+
         RateLimiter::for('passkeys', function (Request $request) {
             $credentialId = $request->input('credential.id');
 

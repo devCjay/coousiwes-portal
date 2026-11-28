@@ -48,6 +48,7 @@ class AdminNavigation
             'Settings' => 'settings.view',
             'Audit' => 'audit.view',
             'Control' => 'admins.manage',
+            'Late Registration' => 'late-registrations.view',
             default => null,
         };
     }
