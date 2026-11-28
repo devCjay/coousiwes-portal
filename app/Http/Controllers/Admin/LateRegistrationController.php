@@ -115,8 +115,19 @@ class LateRegistrationController extends Controller
         abort_unless($request->user()?->can('late-registrations.view'), 403);
         abort_unless(Storage::disk('public')->exists($lateRegistration->payment_receipt_path), 404);
 
-        return response(Storage::disk('public')->get($lateRegistration->payment_receipt_path), 200, [
-            'Content-Type' => Storage::disk('public')->mimeType($lateRegistration->payment_receipt_path) ?: 'application/octet-stream',
+        $disk = Storage::disk('public');
+        $mimeType = $disk->mimeType($lateRegistration->payment_receipt_path) ?: 'application/octet-stream';
+        $absolutePath = method_exists($disk, 'path') ? $disk->path($lateRegistration->payment_receipt_path) : null;
+
+        if ($absolutePath && is_file($absolutePath)) {
+            return response()->file($absolutePath, [
+                'Content-Type' => $mimeType,
+                'Content-Disposition' => 'inline; filename="payment-receipt-'.$lateRegistration->reg_no.'"',
+            ]);
+        }
+
+        return response($disk->get($lateRegistration->payment_receipt_path), 200, [
+            'Content-Type' => $mimeType,
             'Content-Disposition' => 'inline; filename="payment-receipt-'.$lateRegistration->reg_no.'"',
         ]);
     }
