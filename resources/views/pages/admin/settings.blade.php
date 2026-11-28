@@ -384,7 +384,7 @@
                                     <option value="true" @selected($lateRegistrationEnabled)>ON - Open</option>
                                 </select>
                             </div>
-                            <div class="mt-4 grid gap-3 md:grid-cols-3">
+                            <div class="mt-4 grid grid-cols-1 gap-3">
                                 <label class="text-sm font-semibold text-[var(--text-strong)]">Modal title<input name="settings[1][value]" value="{{ $lateRegistrationTitle }}" class="siwes-form-control mt-2"></label>
                                 <label class="text-sm font-semibold text-[var(--text-strong)]">Modal message<textarea name="settings[2][value]" rows="2" class="siwes-form-control mt-2">{{ $lateRegistrationMessage }}</textarea></label>
                                 <label class="text-sm font-semibold text-[var(--text-strong)]">Button text<input name="settings[3][value]" value="{{ $lateRegistrationButton }}" class="siwes-form-control mt-2"></label>
