@@ -100,7 +100,7 @@
                         <div class="min-w-0"><h2 id="late-registration-title" class="text-lg font-bold text-[var(--text-strong)]">{{ $lateRegistrationTitle }}</h2><p class="mt-2 text-sm leading-6 text-[var(--text-soft)]">{{ $lateRegistrationMessage }}</p></div>
                         <button type="button" data-late-registration-close class="grid size-8 shrink-0 place-items-center rounded-lg text-[var(--text-soft)] hover:bg-[var(--surface-muted)]" aria-label="Close late registration notice"><x-ui.icon name="x" class="size-4" /></button>
                     </div>
-                    <div class="mt-6 flex justify-end gap-2"><button type="button" data-late-registration-close class="rounded-lg border border-[var(--line)] px-4 py-2 text-sm font-semibold text-[var(--text-strong)]">Later</button><a href="{{ route('late-registration.create') }}" class="rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white shadow-glow hover:bg-brand-700">{{ $lateRegistrationButton }}</a></div>
+                    <div class="mt-6 flex justify-end gap-2"><button type="button" data-late-registration-close class="rounded-lg border border-[var(--line)] px-4 py-2 text-sm font-semibold text-[var(--text-strong)]">Close</button><a href="{{ route('late-registration.create') }}" class="rounded-lg bg-brand-600 px-4 py-2 text-sm font-semibold text-white shadow-glow hover:bg-brand-700">{{ $lateRegistrationButton }}</a></div>
                 </div>
             </div>
             <script>
