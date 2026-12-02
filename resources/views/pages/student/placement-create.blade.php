@@ -84,7 +84,10 @@
                             @csrf
                             <input type="hidden" name="step" value="siwes">
                             <div class="grid min-w-0 gap-5 md:grid-cols-2">
-                              
+                              <x-profile.search-select label="Student Level" name="academic_level_id" placeholder="Search levels..." :options="$levels->map(fn ($level) => ['value' => (string) $level->id, 'label' => $level->name, 'meta' => $level->level.' Level'])->all()" :value="$selectedLevel" />
+                                <x-profile.search-select label="SIWES Year" name="siwes_year" placeholder="Select SIWES year..." :options="[['value' => (string) $currentYear, 'label' => (string) $currentYear], ['value' => (string) ($currentYear - 1), 'label' => (string) ($currentYear - 1)]]" :value="(string) ($placement?->siwes_year ?? $currentYear)" />
+                                <x-profile.search-select label="SIWES Session" name="academic_session_id" placeholder="Search sessions..." :options="$sessions->map(fn ($session) => ['value' => (string) $session->id, 'label' => $session->name, 'meta' => $session->is_active ? 'Active session' : null])->all()" :value="$selectedSession" />
+                                <x-profile.search-select label="Period of Attachment" name="attachment_period" placeholder="Select period..." :options="[['value' => 'April to October', 'label' => 'April to October'], ['value' => 'August to October', 'label' => 'August to October']]" :value="$placement?->attachment_period ?? ''" />
                             </div>
                             <div class="flex flex-col gap-3 sm:flex-row sm:justify-end">
                                 <x-ui.button type="submit" class="w-full sm:w-auto" data-loading-text="Saving...">Save and Continue</x-ui.button>
