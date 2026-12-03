@@ -12,6 +12,11 @@
 
     $value = fn (string $key): string => (string) request($key, '');
     $can = fn (string $permission): bool => \App\Support\PortalPermission::userHas(auth('admin')->user(), $permission);
+    $initials = fn ($student): string => collect(explode(' ', trim($student->user?->name ?? '')))
+        ->filter()
+        ->take(2)
+        ->map(fn ($part) => strtoupper(substr($part, 0, 1)))
+        ->join('') ?: 'ST';
     $location = function ($student): string {
         $placement = $student->placement;
 
@@ -172,7 +177,13 @@
                                 @endif
                                 <td class="px-4 py-4">
                                     <a href="{{ route('admin.students.show', $student) }}" class="flex min-w-[190px] items-center gap-3 font-semibold text-brand-700 hover:underline dark:text-brand-200">
-                                        <img src="{{ $student->user?->profilePhotoUrl() }}" alt="" class="size-9 shrink-0 rounded-full object-cover ring-1 ring-[var(--line)]">
+                                        @php($profilePhotoUrl = $student->user?->profilePhotoUrl())
+                                        <span class="relative grid size-9 shrink-0 place-items-center overflow-hidden rounded-full bg-brand-600 text-xs font-bold text-white ring-1 ring-[var(--line)]">
+                                            <span>{{ $initials($student) }}</span>
+                                            @if ($profilePhotoUrl)
+                                                <img src="{{ $profilePhotoUrl }}" alt="" onerror="this.remove()" class="absolute inset-0 h-full w-full object-cover">
+                                            @endif
+                                        </span>
                                         <span>{{ $student->user?->name ?? 'N/A' }}</span>
                                     </a>
                                 </td>

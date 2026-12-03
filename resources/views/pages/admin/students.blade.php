@@ -178,11 +178,10 @@
                                 @endif
                                 <td class="whitespace-nowrap px-4 py-3">
                                     <div class="flex min-w-0 items-center gap-3">
-                                        <span class="grid size-10 shrink-0 place-items-center overflow-hidden rounded-xl border border-brand-600/15 bg-brand-600 text-xs font-black text-white shadow-[0_10px_24px_rgb(0_81_54_/_0.10)]">
+                                        <span class="relative grid size-10 shrink-0 place-items-center overflow-hidden rounded-xl border border-brand-600/15 bg-brand-600 text-xs font-black text-white shadow-[0_10px_24px_rgb(0_81_54_/_0.10)]">
+                                            <span>{{ $initials }}</span>
                                             @if ($profilePhotoUrl)
-                                                <img src="{{ $profilePhotoUrl }}" alt="{{ $student->user->name }} profile photo" class="h-full w-full object-cover">
-                                            @else
-                                                {{ $initials }}
+                                                <img src="{{ $profilePhotoUrl }}" alt="" onerror="this.remove()" class="absolute inset-0 h-full w-full object-cover">
                                             @endif
                                         </span>
                                         <a class="min-w-0 truncate font-extrabold text-brand-700 underline-offset-2 hover:text-brand-600 hover:underline dark:text-brand-200 dark:hover:text-brand-100" href="{{ route('admin.students.show', $student) }}">

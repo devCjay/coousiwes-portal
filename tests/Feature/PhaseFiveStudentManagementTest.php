@@ -4,9 +4,9 @@ namespace Tests\Feature;
 
 use App\Models\AcademicLevel;
 use App\Models\AcademicSession;
+use App\Models\Admin;
 use App\Models\AppSetting;
 use App\Models\AuditLog;
-use App\Models\Admin;
 use App\Models\Department;
 use App\Models\Faculty;
 use App\Models\Payment;
@@ -15,7 +15,6 @@ use App\Models\StudentImport;
 use App\Models\Supervisor;
 use App\Models\SupervisorStudentAssignment;
 use App\Models\Ticket;
-use App\Models\User;
 use App\Services\StudentImportService;
 use App\Services\TicketService;
 use Database\Seeders\AcademicStructureSeeder;
@@ -24,6 +23,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
 class PhaseFiveStudentManagementTest extends TestCase
@@ -101,6 +101,39 @@ class PhaseFiveStudentManagementTest extends TestCase
             ->assertSee($active->department->name)
             ->assertSee('inactive')
             ->assertSee('active');
+    }
+
+    public function test_admin_student_pages_render_photos_from_the_public_disk(): void
+    {
+        Storage::fake('public');
+
+        $admin = Admin::where('email', 'admin@coousiwes.test')->firstOrFail();
+        $student = $this->createStudent('photo-admin@example.test', '2026/CSC/022');
+        $photoPath = 'profile-photos/admin-student.png';
+        Storage::disk('public')->put(
+            $photoPath,
+            base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p9sAAAAASUVORK5CYII=')
+        );
+        $student->user->forceFill(['metadata' => ['profile_photo_path' => $photoPath]])->save();
+        $photoUrl = $student->user->profilePhotoUrl();
+
+        $this->actingAs($admin, 'admin')
+            ->withSession(['otp.verified' => true])
+            ->get(route('admin.students.index'))
+            ->assertOk()
+            ->assertSee('src="'.$photoUrl.'"', false);
+
+        $this->actingAs($admin, 'admin')
+            ->withSession(['otp.verified' => true])
+            ->get(route('admin.students.records'))
+            ->assertOk()
+            ->assertSee('src="'.$photoUrl.'"', false);
+
+        $this->actingAs($admin, 'admin')
+            ->withSession(['otp.verified' => true])
+            ->get($photoUrl)
+            ->assertOk()
+            ->assertHeader('Content-Type', 'image/png');
     }
 
     public function test_admin_student_records_support_contact_placement_and_assignment_filters(): void
@@ -284,7 +317,7 @@ class PhaseFiveStudentManagementTest extends TestCase
     public function test_single_active_student_creation_assigns_a_fresh_ticket_without_claiming_stock(): void
     {
         $admin = Admin::where('email', 'admin@coousiwes.test')->firstOrFail();
-        $stockTicket = app(\App\Services\TicketService::class)->generate($admin);
+        $stockTicket = app(TicketService::class)->generate($admin);
 
         $this->actingAs($admin, 'admin')
             ->withSession(['otp.verified' => true])
@@ -311,7 +344,7 @@ class PhaseFiveStudentManagementTest extends TestCase
     public function test_bulk_active_student_import_assigns_fresh_tickets_without_claiming_stock(): void
     {
         $admin = Admin::where('email', 'admin@coousiwes.test')->firstOrFail();
-        $stockTicket = app(\App\Services\TicketService::class)->generate($admin);
+        $stockTicket = app(TicketService::class)->generate($admin);
         $file = UploadedFile::fake()->createWithContent('students.csv', $this->csv([
             ['Fresh', 'Bulk', '', '2026/CSC/014'],
         ]));
@@ -947,5 +980,3 @@ class PhaseFiveStudentManagementTest extends TestCase
         return (string) stream_get_contents($handle);
     }
 }
-
-
