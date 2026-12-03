@@ -703,6 +703,14 @@ class SupervisorController extends Controller
 
                         'staff_no' => $supervisor->staff_no,
 
+                        'organization' => $supervisor->organization ?? '',
+
+                        'faculty_id' => $supervisor->faculty_id,
+
+                        'department_id' => $supervisor->department_id,
+
+                        'rank' => $supervisor->rank,
+
                         'department' =>
                             $supervisor->academicDepartment?->name
                             ?? $supervisor->department
@@ -763,6 +771,11 @@ class SupervisorController extends Controller
 
                         'show_url' => route(
                             'admin.supervisors.show',
+                            $supervisor
+                        ),
+
+                        'update_url' => route(
+                            'admin.supervisors.update',
                             $supervisor
                         ),
 

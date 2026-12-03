@@ -318,6 +318,7 @@ const closePublicMenu = () => {
 document.addEventListener('click', (event) => {
     const themeButton = event.target.closest('[data-theme-toggle]');
     const modalButton = event.target.closest('[data-modal-target]');
+    const editSupervisorButton = event.target.closest('[data-supervisor-edit]');
     const selectionModalButton = event.target.closest('[data-selection-modal-target]');
     const modalClose = event.target.closest('[data-modal-close]');
     const notificationButton = event.target.closest('[data-notification-demo]');
@@ -343,6 +344,34 @@ document.addEventListener('click', (event) => {
 
         if (themeButton.closest('[data-public-menu]')) {
             closePublicMenu();
+        }
+    }
+
+    if (editSupervisorButton) {
+        const form = document.querySelector('[data-supervisor-edit-form]');
+        const values = {
+            name: editSupervisorButton.dataset.name,
+            email: editSupervisorButton.dataset.email,
+            phone: editSupervisorButton.dataset.phone,
+            staff_no: editSupervisorButton.dataset.staffNo,
+            organization: editSupervisorButton.dataset.organization,
+            department_id: editSupervisorButton.dataset.departmentId,
+            rank: editSupervisorButton.dataset.rank,
+        };
+
+        if (form) {
+            form.action = editSupervisorButton.dataset.updateUrl;
+
+            Object.entries(values).forEach(([name, value]) => {
+                const field = form.elements.namedItem(name);
+
+                if (field) {
+                    field.value = value || '';
+                }
+            });
+
+            form.elements.namedItem('department_id')
+                ?.dispatchEvent(new Event('change', { bubbles: true }));
         }
     }
 

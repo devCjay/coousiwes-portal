@@ -114,6 +114,56 @@ class PhaseSevenSupervisorAssignmentTest extends TestCase
         ])->assertRedirect(route('otp.show'));
     }
 
+    public function test_admin_can_open_and_save_supervisor_edit_modal_fields(): void
+    {
+        $admin = $this->admin();
+        $supervisor = $this->supervisor('SUP-2013');
+        $department = Department::where('code', 'AGE')->firstOrFail();
+        $supervisor->update([
+            'faculty_id' => $department->faculty_id,
+            'department_id' => $department->id,
+            'organization' => 'COOU',
+            'rank' => 'Lecturer 1',
+        ]);
+
+        $this->actingAs($admin, 'admin')
+            ->withSession(['otp.verified' => true])
+            ->get(route('admin.supervisors.index'))
+            ->assertOk()
+            ->assertSee('data-supervisor-edit', false)
+            ->assertSee(route('admin.supervisors.update', $supervisor), false)
+            ->assertSee('data-name="Supervisor SUP-2013"', false)
+            ->assertSee('data-email="sup-2013@example.test"', false)
+            ->assertSee('data-staff-no="SUP-2013"', false)
+            ->assertSee('data-department-id="'.$department->id.'"', false)
+            ->assertSee('name="organization"', false)
+            ->assertSee('Edit Supervisor');
+
+        $this->actingAs($admin, 'admin')
+            ->withSession(['otp.verified' => true])
+            ->putJson(route('admin.supervisors.update', $supervisor), [
+                'name' => 'Updated Supervisor Name',
+                'email' => 'updated.supervisor@example.test',
+                'phone' => '08039998888',
+                'staff_no' => 'SUP-2013',
+                'organization' => 'Updated COOU Unit',
+                'department_id' => $department->id,
+                'faculty_id' => $department->faculty_id,
+                'rank' => 'Senior Lecturer',
+            ])
+            ->assertOk()
+            ->assertJsonPath('message', 'Supervisor updated.');
+
+        $supervisor->refresh()->load('user');
+        $this->assertSame('Updated Supervisor Name', $supervisor->user->name);
+        $this->assertSame('updated.supervisor@example.test', $supervisor->user->email);
+        $this->assertSame('08039998888', $supervisor->user->phone);
+        $this->assertSame('Updated COOU Unit', $supervisor->organization);
+        $this->assertSame($department->id, $supervisor->department_id);
+        $this->assertSame('Senior Lecturer', $supervisor->rank);
+        $this->assertTrue(AuditLog::where('event', 'supervisors.updated')->where('auditable_id', $supervisor->id)->exists());
+    }
+
     public function test_assignment_can_reassign_students_and_preserves_history_on_revocation(): void
     {
         Notification::fake();

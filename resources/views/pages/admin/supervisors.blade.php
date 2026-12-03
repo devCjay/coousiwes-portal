@@ -159,6 +159,23 @@
                                 <td class="whitespace-nowrap px-3 py-3">
                                     <div class="flex items-center gap-2">
                                         <x-ui.button :href="$supervisor['show_url']" variant="secondary" class="px-3 py-2 text-xs">View</x-ui.button>
+                                        @if ($can('supervisors.update'))
+                                            <x-ui.button
+                                                type="button"
+                                                variant="secondary"
+                                                class="px-3 py-2 text-xs"
+                                                data-modal-target="#edit-supervisor-modal"
+                                                data-supervisor-edit
+                                                data-update-url="{{ $supervisor['update_url'] }}"
+                                                data-name="{{ $supervisor['name'] }}"
+                                                data-email="{{ $supervisor['email'] }}"
+                                                data-phone="{{ $supervisor['phone'] === 'N/A' ? '' : $supervisor['phone'] }}"
+                                                data-staff-no="{{ $supervisor['staff_no'] }}"
+                                                data-organization="{{ $supervisor['organization'] }}"
+                                                data-department-id="{{ $supervisor['department_id'] }}"
+                                                data-rank="{{ $supervisor['rank_title'] }}"
+                                            >Edit</x-ui.button>
+                                        @endif
                                         @if ($can('coordinators.create') && ! $supervisor['is_coordinator'])
                                             <form method="POST" action="{{ route('admin.supervisors.make-coordinator', $supervisor['id']) }}" onsubmit="return confirm('Make this supervisor a SIWES coordinator too?');">
                                                 @csrf
@@ -334,6 +351,49 @@
                 <div class="flex justify-end gap-2">
                     <x-ui.button type="button" variant="ghost" data-modal-close>Cancel</x-ui.button>
                     <x-ui.button type="submit">Create Supervisor</x-ui.button>
+                </div>
+            </form>
+        </x-ui.modal>
+    @endif
+
+    @if ($can('supervisors.update'))
+        <x-ui.modal id="edit-supervisor-modal" title="Edit Supervisor" class="w-[min(48rem,calc(100vw-2rem))]">
+            <form method="POST" action="#" class="grid gap-4" data-supervisor-edit-form>
+                @csrf
+                @method('PUT')
+                <div class="grid gap-4 md:grid-cols-2">
+                    <x-ui.input label="Full Name" name="name" required />
+                    <x-ui.input label="Email" name="email" type="email" required />
+                    <x-ui.input label="Phone Number" name="phone" placeholder="08030000000" />
+                    <x-ui.input label="Staff Number" name="staff_no" required />
+                    <x-ui.input label="Organization" name="organization" />
+                    <label class="block">
+                        <span class="siwes-form-label">Department</span>
+                        <select name="department_id" class="siwes-form-control mt-2" required data-supervisor-department="#edit-supervisor-faculty" data-supervisor-faculty-id="#edit-supervisor-faculty-id">
+                            <option value="">Select department</option>
+                            @foreach ($departments as $department)
+                                <option value="{{ $department->id }}" data-faculty-id="{{ $department->faculty_id }}" data-faculty-name="{{ $department->faculty?->name ?? 'N/A' }}">{{ $department->name }}</option>
+                            @endforeach
+                        </select>
+                    </label>
+                    <label class="block">
+                        <span class="siwes-form-label">Faculty</span>
+                        <input id="edit-supervisor-faculty" class="siwes-form-control mt-2" value="" placeholder="Select a department first" readonly>
+                        <input id="edit-supervisor-faculty-id" type="hidden" name="faculty_id" value="">
+                    </label>
+                    <label class="block">
+                        <span class="siwes-form-label">Rank</span>
+                        <select name="rank" class="siwes-form-control mt-2" required>
+                            <option value="">Select rank</option>
+                            @foreach (\App\Models\Supervisor::RANKS as $rank)
+                                <option value="{{ $rank }}">{{ $rank }}</option>
+                            @endforeach
+                        </select>
+                    </label>
+                </div>
+                <div class="flex justify-end gap-2">
+                    <x-ui.button type="button" variant="ghost" data-modal-close>Cancel</x-ui.button>
+                    <x-ui.button type="submit">Save Changes</x-ui.button>
                 </div>
             </form>
         </x-ui.modal>
