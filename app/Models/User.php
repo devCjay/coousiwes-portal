@@ -232,7 +232,7 @@ class User extends Authenticatable
         $path = $this->metadata['profile_photo_path'] ?? null;
 
         return filled($path)
-            ? route('profile.photo', $this)
+            ? route('profile.photo', $this, absolute: false)
             : null;
     }
 }

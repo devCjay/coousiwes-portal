@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\AcademicLevel;
 use App\Models\AcademicSession;
+use App\Models\Admin;
 use App\Models\AppSetting;
 use App\Models\Course;
 use App\Models\Department;
@@ -288,9 +289,22 @@ class PhaseEightPortalsTest extends TestCase
         $this->assertNotNull($photoPath);
         Storage::disk('public')->assertExists($photoPath);
 
+        $user = $student->user->fresh();
+        $photoUrl = $user->profilePhotoUrl();
+
+        $this->assertSame(route('profile.photo', $user, absolute: false), $photoUrl);
+
         $this->actingAs($student->user)
             ->withSession(['otp.verified' => true])
-            ->get($student->user->fresh()->profilePhotoUrl())
+            ->get($photoUrl)
+            ->assertOk()
+            ->assertHeader('Content-Type', 'image/png');
+
+        $admin = Admin::query()->where('email', 'admin@coousiwes.test')->firstOrFail();
+
+        $this->actingAs($admin, 'admin')
+            ->withSession(['otp.verified' => true])
+            ->get($photoUrl)
             ->assertOk()
             ->assertHeader('Content-Type', 'image/png');
     }
