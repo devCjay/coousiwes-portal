@@ -59,12 +59,12 @@ class AssignedStudentController extends Controller
             ->get();
         $rubricItems = $this->activeRubricItems();
         $headers = collect([
-            "Student's Name",
+            'Student Name',
             'Reg No',
-            "Student's Phone Number",
-            "Company's Name",
-            "Company Supervisor's Phone Number",
-            "Company's Address, LGA, State",
+            'Student Phone Number',
+            'Company Name',
+            'Company Supervisor Phone Number',
+            'Company Address, LGA, State',
             'Department',
         ])
             ->merge($rubricItems->map(fn (AssessmentRubricItem $item): string => "{$item->name} ({$item->max_score} Marks)"))

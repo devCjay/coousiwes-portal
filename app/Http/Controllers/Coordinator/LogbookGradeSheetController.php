@@ -63,7 +63,7 @@ class LogbookGradeSheetController extends Controller
             'REG NO',
             'SCORE',
             'FEEDBACK',
-            "SUPERVISOR'S NAME",
+            'SUPERVISOR NAME',
         ];
         $rows = $assessments->values()->map(fn (Assessment $assessment): array => [
             $assessment->student?->user?->name ?? 'N/A',

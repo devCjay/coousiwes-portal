@@ -45,6 +45,13 @@
     $availablePortals = $portalUser instanceof \App\Models\User
         ? $portalUser->availablePortals()
         : [];
+    $portalSwitchTarget = match ($role) {
+        'Supervisor' => 'coordinator',
+        'SIWES Coordinator' => 'supervisor',
+        default => null,
+    };
+    $showPortalSwitch = $portalSwitchTarget !== null
+        && in_array($portalSwitchTarget, $availablePortals, true);
 @endphp
 
 <!DOCTYPE html>
@@ -92,6 +99,20 @@
                                 {{ $item['label'] }}
                             </x-ui.sidebar-link>
                         @endforeach
+                        @if ($showPortalSwitch)
+                            <div class="my-3 border-t border-white/15 pt-3">
+                                <form method="POST" action="{{ route('portal.switch') }}" data-ajax="false">
+                                    @csrf
+                                    <input type="hidden" name="portal" value="{{ $portalSwitchTarget }}">
+                                    <button type="submit" class="group flex w-full items-center gap-3 rounded-xl px-3 py-2.5 text-left text-sm font-semibold text-white/72 theme-transition hover:bg-white/10 hover:text-white">
+                                        <span class="grid size-8 place-items-center rounded-lg bg-white/10 text-white/82 theme-transition group-hover:bg-white/15">
+                                            <x-ui.icon :name="$portalSwitchTarget === 'coordinator' ? 'user-check' : 'users'" class="size-4" />
+                                        </span>
+                                        <span class="truncate">Switch to {{ ucfirst($portalSwitchTarget) }} Portal</span>
+                                    </button>
+                                </form>
+                            </div>
+                        @endif
                     </nav>
 
                     <div class="border-t border-white/10 p-4">

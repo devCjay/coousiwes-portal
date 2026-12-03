@@ -193,6 +193,12 @@ class PhaseTenCoordinatorPortalTest extends TestCase
             'department' => $department->name,
             'rank' => 'Lecturer 1',
             'status' => Supervisor::STATUS_ACTIVE,
+            'metadata' => [
+                'bank_name' => 'Access Bank',
+                'account_number' => '0123456789',
+                'account_name' => 'Portal Switch User',
+                'sort_code' => '044',
+            ],
         ]);
         SiwesCoordinator::query()->create([
             'user_id' => $user->id,
@@ -208,10 +214,28 @@ class PhaseTenCoordinatorPortalTest extends TestCase
                 'otp.verified' => true,
                 'auth.portal' => 'supervisor',
             ])
+            ->get(route('supervisor.dashboard'))
+            ->assertOk()
+            ->assertSee('Switch to Coordinator Portal');
+
+        $this->actingAs($user, 'web')
+            ->withSession([
+                'otp.verified' => true,
+                'auth.portal' => 'supervisor',
+            ])
             ->post(route('portal.switch'), ['portal' => 'coordinator'])
             ->assertRedirect(route('coordinator.dashboard'));
 
         $this->assertSame('coordinator', session('auth.portal'));
+
+        $this->actingAs($user, 'web')
+            ->withSession([
+                'otp.verified' => true,
+                'auth.portal' => 'coordinator',
+            ])
+            ->get(route('coordinator.dashboard'))
+            ->assertOk()
+            ->assertSee('Switch to Supervisor Portal');
     }
 
     public function test_coordinator_students_page_and_export_are_limited_to_assigned_department(): void
