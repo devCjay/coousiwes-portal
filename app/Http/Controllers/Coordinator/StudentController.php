@@ -8,10 +8,8 @@ use App\Models\AcademicSession;
 use App\Models\SiwesCoordinator;
 use App\Models\Student;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\View\View;
-use PhpOffice\PhpSpreadsheet\Spreadsheet;
-use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
-use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class StudentController extends Controller
 {
@@ -39,7 +37,7 @@ class StudentController extends Controller
         ]);
     }
 
-    public function export(Request $request): BinaryFileResponse
+    public function export(Request $request): Response
     {
         $coordinator = $request->user()?->siwesCoordinator;
         abort_unless($coordinator instanceof SiwesCoordinator, 403);
@@ -48,10 +46,7 @@ class StudentController extends Controller
             ->orderBy('matric_no')
             ->get();
 
-        $spreadsheet = new Spreadsheet();
-        $sheet = $spreadsheet->getActiveSheet();
-        $sheet->setTitle('Department Students');
-        $sheet->fromArray([
+        $headers = [
             'Student Name',
             'Reg No',
             'Faculty',
@@ -63,12 +58,12 @@ class StudentController extends Controller
             'Placement Company',
             'Placement State',
             'Placement LGA',
-        ], null, 'A1');
+        ];
 
-        $students->values()->each(function (Student $student, int $index) use ($sheet): void {
+        $rows = $students->map(function (Student $student): array {
             $placement = $student->placement;
 
-            $sheet->fromArray([
+            return [
                 $student->user?->name ?? 'N/A',
                 $student->matric_no,
                 $student->faculty?->name ?? 'N/A',
@@ -80,19 +75,17 @@ class StudentController extends Controller
                 $placement?->company_name ?: 'N/A',
                 $placement?->company_state ?: 'N/A',
                 $placement?->company_lga ?: 'N/A',
-            ], null, 'A'.($index + 2));
+            ];
         });
 
-        foreach (range('A', 'K') as $column) {
-            $sheet->getColumnDimension($column)->setAutoSize(true);
-        }
-
-        $path = tempnam(sys_get_temp_dir(), 'coordinator-students-');
-        (new Xlsx($spreadsheet))->save($path);
-
-        return response()->download($path, 'coordinator-department-students.xlsx', [
-            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-        ])->deleteFileAfterSend();
+        return response()->view('exports.assigned-students-list', [
+            'headers' => $headers,
+            'rows' => $rows,
+            'emptyMessage' => 'No department students found.',
+        ], 200, [
+            'Content-Type' => 'application/vnd.ms-excel; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="coordinator-department-students.xls"',
+        ]);
     }
 
     /**

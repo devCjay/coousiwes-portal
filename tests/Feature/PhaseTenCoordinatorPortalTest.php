@@ -240,13 +240,22 @@ class PhaseTenCoordinatorPortalTest extends TestCase
             ->withSession(['otp.verified' => true])
             ->get(route('coordinator.students.export'))
             ->assertOk()
-            ->assertDownload('coordinator-department-students.xlsx');
+            ->assertDownload('coordinator-department-students.xls')
+            ->assertHeader('Content-Type', 'application/vnd.ms-excel; charset=UTF-8');
 
-        $sheet = IOFactory::load($response->baseResponse->getFile()->getPathname())->getActiveSheet();
-        $rows = collect($sheet->rangeToArray('A1:K'.$sheet->getHighestDataRow()));
+        $exportPath = tempnam(sys_get_temp_dir(), 'coordinator-students-test-');
+        $this->assertNotFalse($exportPath);
+        file_put_contents($exportPath, $response->getContent());
 
-        $this->assertTrue($rows->flatten()->contains($visibleStudent->matric_no));
-        $this->assertFalse($rows->flatten()->contains($hiddenStudent->matric_no));
+        try {
+            $sheet = IOFactory::load($exportPath)->getActiveSheet();
+            $rows = collect($sheet->rangeToArray('A1:K'.$sheet->getHighestDataRow()));
+
+            $this->assertTrue($rows->flatten()->contains($visibleStudent->matric_no));
+            $this->assertFalse($rows->flatten()->contains($hiddenStudent->matric_no));
+        } finally {
+            unlink($exportPath);
+        }
     }
 
     public function test_coordinator_logbook_grade_sheet_is_limited_to_assigned_department(): void
@@ -265,13 +274,24 @@ class PhaseTenCoordinatorPortalTest extends TestCase
             ->withSession(['otp.verified' => true])
             ->get(route('coordinator.logbook-grade-sheet.export'))
             ->assertOk()
-            ->assertDownload('COORDINATOR LOG BOOK SCORE SHEET.xlsx');
+            ->assertDownload('COORDINATOR LOG BOOK SCORE SHEET.xls')
+            ->assertHeader('Content-Type', 'application/vnd.ms-excel; charset=UTF-8');
 
-        $sheet = IOFactory::load($response->baseResponse->getFile()->getPathname())->getActiveSheet();
-        $rows = collect($sheet->rangeToArray('A1:F'.$sheet->getHighestDataRow()))->flatten();
+        $exportPath = tempnam(sys_get_temp_dir(), 'coordinator-gradesheet-test-');
+        $this->assertNotFalse($exportPath);
+        file_put_contents($exportPath, $response->getContent());
 
-        $this->assertTrue($rows->contains($visibleStudent->matric_no));
-        $this->assertFalse($rows->contains($hiddenStudent->matric_no));
+        try {
+            $sheet = IOFactory::load($exportPath)->getActiveSheet();
+            $rows = collect($sheet->rangeToArray('A1:F'.$sheet->getHighestDataRow()))->flatten();
+
+            $this->assertSame("SUPERVISOR'S NAME", $sheet->getCell('F1')->getValue());
+            $this->assertTrue($rows->contains($visibleStudent->matric_no));
+            $this->assertTrue($rows->contains('33 / 40'));
+            $this->assertFalse($rows->contains($hiddenStudent->matric_no));
+        } finally {
+            unlink($exportPath);
+        }
     }
 
     /**

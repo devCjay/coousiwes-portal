@@ -15,7 +15,7 @@
             </tr>
         @empty
             <tr>
-                <td colspan="{{ count($headers) }}" style="border:solid 1px; text-align:center;">No assigned students found.</td>
+                <td colspan="{{ count($headers) }}" style="border:solid 1px; text-align:center;">{{ $emptyMessage ?? 'No assigned students found.' }}</td>
             </tr>
         @endforelse
     </tbody>

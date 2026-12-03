@@ -8,11 +8,10 @@ use App\Models\AcademicSession;
 use App\Models\Assessment;
 use App\Models\SiwesCoordinator;
 use App\Models\Student;
-use App\Services\AssessmentScoreSheetExporter;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
-use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class LogbookGradeSheetController extends Controller
 {
@@ -31,7 +30,7 @@ class LogbookGradeSheetController extends Controller
         ]);
     }
 
-    public function export(Request $request, AssessmentScoreSheetExporter $exporter): BinaryFileResponse
+    public function export(Request $request): Response
     {
         $coordinator = $request->user()?->siwesCoordinator;
         abort_unless($coordinator instanceof SiwesCoordinator, 403);
@@ -58,6 +57,29 @@ class LogbookGradeSheetController extends Controller
             )
             ->get();
 
-        return $exporter->download($assessments, 'COORDINATOR LOG BOOK SCORE SHEET.xlsx');
+        $headers = [
+            'S/NO.',
+            'STUDENT NAME',
+            'REG NO',
+            'SCORE',
+            'FEEDBACK',
+            "SUPERVISOR'S NAME",
+        ];
+        $rows = $assessments->values()->map(fn (Assessment $assessment): array => [
+            $assessment->student?->user?->name ?? 'N/A',
+            $assessment->student?->matric_no ?? 'N/A',
+            $assessment->total_score.' / '.$assessment->max_score,
+            $assessment->feedback,
+            $assessment->supervisor?->user?->name ?? 'N/A',
+        ])->values()->map(fn (array $row, int $index): array => [$index + 1, ...$row]);
+
+        return response()->view('exports.assigned-students-list', [
+            'headers' => $headers,
+            'rows' => $rows,
+            'emptyMessage' => 'No assessment records found.',
+        ], 200, [
+            'Content-Type' => 'application/vnd.ms-excel; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="COORDINATOR LOG BOOK SCORE SHEET.xls"',
+        ]);
     }
 }
