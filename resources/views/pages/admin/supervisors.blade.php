@@ -365,7 +365,7 @@
                     <x-ui.input label="Full Name" name="name" required />
                     <x-ui.input label="Email" name="email" type="email" required />
                     <x-ui.input label="Phone Number" name="phone" placeholder="08030000000" />
-                    <x-ui.input label="Staff Number" name="staff_no" required />
+                    <input type="hidden" name="staff_no">
                     <x-ui.input label="Organization" name="organization" />
                     <label class="block">
                         <span class="siwes-form-label">Department</span>

@@ -137,6 +137,8 @@ class PhaseSevenSupervisorAssignmentTest extends TestCase
             ->assertSee('data-staff-no="SUP-2013"', false)
             ->assertSee('data-department-id="'.$department->id.'"', false)
             ->assertSee('name="organization"', false)
+            ->assertDontSee('Staff Number')
+            ->assertSee('type="hidden" name="staff_no"', false)
             ->assertSee('Edit Supervisor');
 
         $this->actingAs($admin, 'admin')
