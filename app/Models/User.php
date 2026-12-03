@@ -9,6 +9,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Illuminate\Support\Facades\Storage;
 use Spatie\Permission\Traits\HasRoles;
 
 /**
@@ -234,5 +235,38 @@ class User extends Authenticatable
         return filled($path)
             ? route('profile.photo', $this, absolute: false)
             : null;
+    }
+
+    /**
+     * Retrieve the user's profile photograph as an inline data URI.
+     */
+    public function profilePhotoDataUri(): ?string
+    {
+        $path = $this->metadata['profile_photo_path'] ?? null;
+
+        if (! is_string($path) || ! str_starts_with($path, 'profile-photos/')) {
+            return null;
+        }
+
+        $disk = Storage::disk('public');
+        if (! $disk->exists($path)) {
+            return null;
+        }
+
+        $mimeType = $disk->mimeType($path);
+        $mimeType = in_array($mimeType, ['image/jpeg', 'image/png', 'image/webp'], true)
+            ? $mimeType
+            : match (strtolower(pathinfo($path, PATHINFO_EXTENSION))) {
+                'jpg', 'jpeg' => 'image/jpeg',
+                'png' => 'image/png',
+                'webp' => 'image/webp',
+                default => null,
+            };
+
+        if ($mimeType === null) {
+            return null;
+        }
+
+        return 'data:'.$mimeType.';base64,'.base64_encode($disk->get($path));
     }
 }

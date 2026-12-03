@@ -115,23 +115,31 @@ class PhaseFiveStudentManagementTest extends TestCase
             base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p9sAAAAASUVORK5CYII=')
         );
         $student->user->forceFill(['metadata' => ['profile_photo_path' => $photoPath]])->save();
-        $photoUrl = $student->user->profilePhotoUrl();
+        $profilePhotoDataUri = $student->user->profilePhotoDataUri();
+        $this->assertNotNull($profilePhotoDataUri);
+        $this->assertStringStartsWith('data:image/png;base64,', $profilePhotoDataUri);
 
         $this->actingAs($admin, 'admin')
             ->withSession(['otp.verified' => true])
             ->get(route('admin.students.index'))
             ->assertOk()
-            ->assertSee('src="'.$photoUrl.'"', false);
+            ->assertSee('src="'.$profilePhotoDataUri.'"', false);
 
         $this->actingAs($admin, 'admin')
             ->withSession(['otp.verified' => true])
             ->get(route('admin.students.records'))
             ->assertOk()
-            ->assertSee('src="'.$photoUrl.'"', false);
+            ->assertSee('src="'.$profilePhotoDataUri.'"', false);
 
         $this->actingAs($admin, 'admin')
             ->withSession(['otp.verified' => true])
-            ->get($photoUrl)
+            ->get(route('admin.students.show', $student))
+            ->assertOk()
+            ->assertSee('src="'.$profilePhotoDataUri.'"', false);
+
+        $this->actingAs($admin, 'admin')
+            ->withSession(['otp.verified' => true])
+            ->get(route('profile.photo', $student->user, absolute: false))
             ->assertOk()
             ->assertHeader('Content-Type', 'image/png');
     }

@@ -155,7 +155,7 @@
                                     'suspended' => 'border border-rose-700/20 bg-rose-100 text-rose-800 dark:border-rose-200/20 dark:bg-rose-400/18 dark:text-rose-100',
                                     default => 'border border-red-700/20 bg-red-600 text-white dark:border-red-200/20 dark:bg-red-500 dark:text-white',
                                 };
-                                $profilePhotoUrl = $student->user->profilePhotoUrl();
+                                $profilePhotoDataUri = $student->user->profilePhotoDataUri();
                                 $initials = collect(explode(' ', trim($student->user->name)))
                                     ->filter()
                                     ->take(2)
@@ -180,8 +180,8 @@
                                     <div class="flex min-w-0 items-center gap-3">
                                         <span class="relative grid size-10 shrink-0 place-items-center overflow-hidden rounded-xl border border-brand-600/15 bg-brand-600 text-xs font-black text-white shadow-[0_10px_24px_rgb(0_81_54_/_0.10)]">
                                             <span>{{ $initials }}</span>
-                                            @if ($profilePhotoUrl)
-                                                <img src="{{ $profilePhotoUrl }}" alt="" onerror="this.remove()" class="absolute inset-0 h-full w-full object-cover">
+                                            @if ($profilePhotoDataUri)
+                                                <img src="{{ $profilePhotoDataUri }}" alt="" class="absolute inset-0 h-full w-full object-cover">
                                             @endif
                                         </span>
                                         <a class="min-w-0 truncate font-extrabold text-brand-700 underline-offset-2 hover:text-brand-600 hover:underline dark:text-brand-200 dark:hover:text-brand-100" href="{{ route('admin.students.show', $student) }}">
