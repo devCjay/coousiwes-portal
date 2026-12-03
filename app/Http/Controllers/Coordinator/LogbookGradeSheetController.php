@@ -8,10 +8,11 @@ use App\Models\AcademicSession;
 use App\Models\Assessment;
 use App\Models\SiwesCoordinator;
 use App\Models\Student;
+use App\Services\AssessmentScoreSheetExporter;
 use Illuminate\Http\Request;
-use Illuminate\Http\Response;
 use Illuminate\Validation\Rule;
 use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class LogbookGradeSheetController extends Controller
 {
@@ -30,7 +31,7 @@ class LogbookGradeSheetController extends Controller
         ]);
     }
 
-    public function export(Request $request): Response
+    public function export(Request $request, AssessmentScoreSheetExporter $exporter): BinaryFileResponse
     {
         $coordinator = $request->user()?->siwesCoordinator;
         abort_unless($coordinator instanceof SiwesCoordinator, 403);
@@ -57,11 +58,6 @@ class LogbookGradeSheetController extends Controller
             )
             ->get();
 
-        return response(view('exports.logbook-score-sheet', [
-            'assessments' => $assessments,
-        ])->render(), 200, [
-            'Content-Type' => 'application/vnd.ms-excel; charset=UTF-8',
-            'Content-Disposition' => 'attachment; filename="COORDINATOR LOG BOOK SCORE SHEET.xls"',
-        ]);
+        return $exporter->download($assessments, 'COORDINATOR LOG BOOK SCORE SHEET.xlsx');
     }
 }

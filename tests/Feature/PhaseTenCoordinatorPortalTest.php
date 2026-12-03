@@ -261,12 +261,17 @@ class PhaseTenCoordinatorPortalTest extends TestCase
         $this->assessment($supervisor, $visibleStudent, 33);
         $this->assessment($supervisor, $hiddenStudent, 12);
 
-        $this->actingAs($coordinator->user)
+        $response = $this->actingAs($coordinator->user)
             ->withSession(['otp.verified' => true])
             ->get(route('coordinator.logbook-grade-sheet.export'))
             ->assertOk()
-            ->assertSee($visibleStudent->matric_no)
-            ->assertDontSee($hiddenStudent->matric_no);
+            ->assertDownload('COORDINATOR LOG BOOK SCORE SHEET.xlsx');
+
+        $sheet = IOFactory::load($response->baseResponse->getFile()->getPathname())->getActiveSheet();
+        $rows = collect($sheet->rangeToArray('A1:F'.$sheet->getHighestDataRow()))->flatten();
+
+        $this->assertTrue($rows->contains($visibleStudent->matric_no));
+        $this->assertFalse($rows->contains($hiddenStudent->matric_no));
     }
 
     /**

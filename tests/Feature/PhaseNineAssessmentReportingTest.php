@@ -4,10 +4,10 @@ namespace Tests\Feature;
 
 use App\Models\AcademicLevel;
 use App\Models\AcademicSession;
+use App\Models\Admin;
 use App\Models\Assessment;
 use App\Models\AssessmentRubricItem;
 use App\Models\AuditLog;
-use App\Models\Admin;
 use App\Models\Course;
 use App\Models\Department;
 use App\Models\Faculty;
@@ -20,6 +20,7 @@ use App\Services\SupervisorManager;
 use Database\Seeders\AcademicStructureSeeder;
 use Database\Seeders\RoleAndPermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use PhpOffice\PhpSpreadsheet\IOFactory;
 use Tests\TestCase;
 
 class PhaseNineAssessmentReportingTest extends TestCase
@@ -182,7 +183,7 @@ class PhaseNineAssessmentReportingTest extends TestCase
             ->assertSee('Submitted Assessments')
             ->assertSee('Download Log Book Score Sheet');
 
-        $this->actingAs($admin, 'admin')
+        $response = $this->actingAs($admin, 'admin')
             ->withSession(['otp.verified' => true])
             ->get(route('admin.assessments.logbook-score-sheet', [
                 'department_id' => $student->department_id,
@@ -190,12 +191,16 @@ class PhaseNineAssessmentReportingTest extends TestCase
                 'academic_level_id' => $student->academic_level_id,
             ]))
             ->assertOk()
-            ->assertHeader('Content-Type', 'application/vnd.ms-excel; charset=UTF-8')
-            ->assertSee('LOG BOOK SCORE SHEET')
-            ->assertSee('Student 2026/ASM/006')
-            ->assertSee('2026/ASM/006')
-            ->assertSee('Log book feedback sample.')
-            ->assertSee('Supervisor SUP-9005');
+            ->assertDownload('LOG BOOK SCORE SHEET.xlsx');
+
+        $sheet = IOFactory::load($response->baseResponse->getFile()->getPathname())->getActiveSheet();
+        $rows = collect($sheet->rangeToArray('A1:F2'))->flatten();
+
+        $this->assertSame('S/NO.', $sheet->getCell('A1')->getValue());
+        $this->assertTrue($rows->contains('Student 2026/ASM/006'));
+        $this->assertTrue($rows->contains('2026/ASM/006'));
+        $this->assertTrue($rows->contains('Log book feedback sample.'));
+        $this->assertTrue($rows->contains('Supervisor SUP-9005'));
     }
 
     private function createAssessment(Supervisor $supervisor, Student $student, string $feedback): Assessment
@@ -304,5 +309,3 @@ class PhaseNineAssessmentReportingTest extends TestCase
         return $student;
     }
 }
-
-
