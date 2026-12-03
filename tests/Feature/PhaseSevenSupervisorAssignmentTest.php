@@ -514,9 +514,12 @@ class PhaseSevenSupervisorAssignmentTest extends TestCase
             ->withSession(['otp.verified' => true])
             ->get(route('supervisor.students.export'))
             ->assertOk()
-            ->assertDownload('assigned-students-list.xlsx');
+            ->assertDownload('assigned-students-list.xlsx')
+            ->assertHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
 
-        $spreadsheet = IOFactory::load($response->baseResponse->getFile()->getPathname());
+        $exportPath = $response->baseResponse->getFile()->getPathname();
+        $this->assertSame('PK', file_get_contents($exportPath, false, null, 0, 2));
+        $spreadsheet = IOFactory::load($exportPath);
         $sheet = $spreadsheet->getActiveSheet();
         $rubricItems = AssessmentRubricItem::query()->where('is_active', true)->orderBy('sort_order')->get();
         $expectedHeaders = collect([
@@ -726,5 +729,4 @@ class PhaseSevenSupervisorAssignmentTest extends TestCase
         ]);
     }
 }
-
 

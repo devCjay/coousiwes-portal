@@ -14,7 +14,9 @@ use Illuminate\View\View;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
+use RuntimeException;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
+use Throwable;
 
 class AssignedStudentController extends Controller
 {
@@ -101,8 +103,25 @@ class AssignedStudentController extends Controller
             $sheet->getColumnDimension($column)->setAutoSize(true);
         }
 
-        $path = tempnam(sys_get_temp_dir(), 'assigned-students-');
-        (new Xlsx($spreadsheet))->save($path);
+        $temporaryPath = tempnam(sys_get_temp_dir(), 'assigned-students-');
+        if ($temporaryPath === false) {
+            throw new RuntimeException('Unable to create a temporary assigned-student export file.');
+        }
+
+        $path = $temporaryPath.'.xlsx';
+        if (! rename($temporaryPath, $path)) {
+            unlink($temporaryPath);
+
+            throw new RuntimeException('Unable to prepare the assigned-student export file.');
+        }
+
+        try {
+            (new Xlsx($spreadsheet))->save($path);
+        } catch (Throwable $exception) {
+            unlink($path);
+
+            throw $exception;
+        }
 
         return response()->download($path, 'assigned-students-list.xlsx', [
             'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
