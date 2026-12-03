@@ -9,14 +9,10 @@ use App\Models\Supervisor;
 use App\Services\AssessmentService;
 use App\Services\AuditLogger;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
 use PhpOffice\PhpSpreadsheet\IOFactory;
-use PhpOffice\PhpSpreadsheet\Spreadsheet;
-use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
-use RuntimeException;
-use Symfony\Component\HttpFoundation\BinaryFileResponse;
-use Throwable;
 
 class AssignedStudentController extends Controller
 {
@@ -47,7 +43,7 @@ class AssignedStudentController extends Controller
         ]);
     }
 
-    public function export(Request $request): BinaryFileResponse
+    public function export(Request $request): Response
     {
         $supervisor = $request->user()?->supervisor;
         abort_unless($supervisor instanceof Supervisor, 403);
@@ -62,10 +58,6 @@ class AssignedStudentController extends Controller
             ->latest('assigned_at')
             ->get();
         $rubricItems = $this->activeRubricItems();
-
-        $spreadsheet = new Spreadsheet();
-        $sheet = $spreadsheet->getActiveSheet();
-        $sheet->setTitle('Assigned Students');
         $headers = collect([
             "Student's Name",
             'Reg No',
@@ -79,9 +71,7 @@ class AssignedStudentController extends Controller
             ->push('Total ('.$this->logbookMaxScore().' Marks)')
             ->all();
 
-        $sheet->fromArray($headers, null, 'A1');
-
-        $assignments->values()->each(function ($assignment, int $index) use ($sheet, $rubricItems): void {
+        $rows = $assignments->map(function ($assignment) use ($rubricItems): array {
             $student = $assignment->student;
             $placement = $student?->placement;
 
@@ -95,30 +85,16 @@ class AssignedStudentController extends Controller
                 $student?->department?->name ?? 'N/A',
             ];
 
-            $row = array_merge($row, array_fill(0, $rubricItems->count(), ''), ['']);
-            $sheet->fromArray($row, null, 'A'.($index + 2));
+            return array_merge($row, array_fill(0, $rubricItems->count(), ''), ['']);
         });
 
-        foreach (range('A', $sheet->getHighestColumn()) as $column) {
-            $sheet->getColumnDimension($column)->setAutoSize(true);
-        }
-
-        $path = tempnam(sys_get_temp_dir(), 'assigned-students-');
-        if ($path === false) {
-            throw new RuntimeException('Unable to create a temporary assigned-student export file.');
-        }
-
-        try {
-            (new Xlsx($spreadsheet))->save($path);
-        } catch (Throwable $exception) {
-            unlink($path);
-
-            throw $exception;
-        }
-
-        return response()->download($path, 'assigned-students-list.xlsx', [
-            'Content-Type' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-        ])->deleteFileAfterSend();
+        return response()->view('exports.assigned-students-list', [
+            'headers' => $headers,
+            'rows' => $rows,
+        ], 200, [
+            'Content-Type' => 'application/vnd.ms-excel; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="assigned-students-list.xls"',
+        ]);
     }
 
     public function previewLogbookImport(Request $request): View
@@ -127,7 +103,7 @@ class AssignedStudentController extends Controller
         abort_unless($supervisor instanceof Supervisor, 403);
 
         $validated = $request->validate([
-            'score_sheet' => ['required', 'file', 'mimes:xlsx,xls,csv,txt', 'max:8192'],
+            'score_sheet' => ['required', 'file', 'extensions:xlsx,xls,csv,txt', 'mimes:xlsx,xls,csv,txt,html', 'max:8192'],
         ]);
 
         try {

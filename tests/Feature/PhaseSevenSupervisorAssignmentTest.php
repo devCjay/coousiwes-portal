@@ -514,38 +514,63 @@ class PhaseSevenSupervisorAssignmentTest extends TestCase
             ->withSession(['otp.verified' => true])
             ->get(route('supervisor.students.export'))
             ->assertOk()
-            ->assertDownload('assigned-students-list.xlsx')
-            ->assertHeader('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+            ->assertDownload('assigned-students-list.xls')
+            ->assertHeader('Content-Type', 'application/vnd.ms-excel; charset=UTF-8');
 
-        $exportPath = $response->baseResponse->getFile()->getPathname();
-        $this->assertSame('PK', file_get_contents($exportPath, false, null, 0, 2));
-        $spreadsheet = IOFactory::load($exportPath);
-        $sheet = $spreadsheet->getActiveSheet();
-        $rubricItems = AssessmentRubricItem::query()->where('is_active', true)->orderBy('sort_order')->get();
-        $expectedHeaders = collect([
-            "Student's Name",
-            'Reg No',
-            "Student's Phone Number",
-            "Company's Name",
-            "Company Supervisor's Phone Number",
-            "Company's Address, LGA, State",
-            'Department',
-        ])
-            ->merge($rubricItems->map(fn (AssessmentRubricItem $item): string => "{$item->name} ({$item->max_score} Marks)"))
-            ->push('Total (40 Marks)')
-            ->all();
-        $expectedRow = array_merge([
-            $student->user->name,
-            '2026/SUP/009',
-            '08030000000',
-            'Export Works Ltd',
-            '08035550000',
-            '12 Industrial Avenue, Awka South, Anambra',
-            $student->department->name,
-        ], array_fill(0, $rubricItems->count(), null), [null]);
+        $exportContent = $response->getContent();
+        $this->assertStringContainsString('<table', $exportContent);
+        $exportPath = tempnam(sys_get_temp_dir(), 'assigned-students-test-');
+        $this->assertNotFalse($exportPath);
+        file_put_contents($exportPath, $exportContent);
 
-        $this->assertSame($expectedHeaders, $sheet->rangeToArray('A1:'.$sheet->getHighestColumn().'1')[0]);
-        $this->assertSame($expectedRow, $sheet->rangeToArray('A2:'.$sheet->getHighestColumn().'2')[0]);
+        try {
+            $sheet = IOFactory::load($exportPath)->getActiveSheet();
+            $rubricItems = AssessmentRubricItem::query()->where('is_active', true)->orderBy('sort_order')->get();
+            $expectedHeaders = collect([
+                "Student's Name",
+                'Reg No',
+                "Student's Phone Number",
+                "Company's Name",
+                "Company Supervisor's Phone Number",
+                "Company's Address, LGA, State",
+                'Department',
+            ])
+                ->merge($rubricItems->map(fn (AssessmentRubricItem $item): string => "{$item->name} ({$item->max_score} Marks)"))
+                ->push('Total (40 Marks)')
+                ->all();
+
+            $this->assertSame($expectedHeaders, $sheet->rangeToArray('A1:'.$sheet->getHighestColumn().'1')[0]);
+            $this->assertSame([
+                $student->user->name,
+                '2026/SUP/009',
+                '08030000000',
+                'Export Works Ltd',
+                '08035550000',
+                '12 Industrial Avenue, Awka South, Anambra',
+                $student->department->name,
+                ...array_fill(0, $rubricItems->count(), null),
+                null,
+            ], $sheet->rangeToArray('A2:'.$sheet->getHighestColumn().'2')[0]);
+        } finally {
+            unlink($exportPath);
+        }
+
+        $uploadPath = tempnam(sys_get_temp_dir(), 'assigned-students-upload-');
+        $this->assertNotFalse($uploadPath);
+        file_put_contents($uploadPath, $exportContent);
+
+        try {
+            $this->actingAs($supervisor->user)
+                ->withSession(['otp.verified' => true])
+                ->post(route('supervisor.students.logbook-import.preview'), [
+                    'score_sheet' => new UploadedFile($uploadPath, 'assigned-students-list.xls', 'application/vnd.ms-excel', null, true),
+                ])
+                ->assertOk()
+                ->assertSee('Review Imported Logbook Scores')
+                ->assertSee('2026/SUP/009');
+        } finally {
+            unlink($uploadPath);
+        }
     }
 
     public function test_supervisor_can_preview_and_confirm_excel_logbook_score_import(): void
