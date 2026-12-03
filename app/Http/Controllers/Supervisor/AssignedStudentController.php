@@ -103,16 +103,9 @@ class AssignedStudentController extends Controller
             $sheet->getColumnDimension($column)->setAutoSize(true);
         }
 
-        $temporaryPath = tempnam(sys_get_temp_dir(), 'assigned-students-');
-        if ($temporaryPath === false) {
+        $path = tempnam(sys_get_temp_dir(), 'assigned-students-');
+        if ($path === false) {
             throw new RuntimeException('Unable to create a temporary assigned-student export file.');
-        }
-
-        $path = $temporaryPath.'.xlsx';
-        if (! rename($temporaryPath, $path)) {
-            unlink($temporaryPath);
-
-            throw new RuntimeException('Unable to prepare the assigned-student export file.');
         }
 
         try {
