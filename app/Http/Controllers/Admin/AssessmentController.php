@@ -12,8 +12,8 @@ use App\Models\Student;
 use App\Services\AssessmentScoreSheetExporter;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\Validation\Rule;
-use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class AssessmentController extends Controller
 {
@@ -35,7 +35,7 @@ class AssessmentController extends Controller
         ]);
     }
 
-    public function logbookScoreSheet(Request $request, AssessmentScoreSheetExporter $exporter): BinaryFileResponse
+    public function logbookScoreSheet(Request $request, AssessmentScoreSheetExporter $exporter): Response
     {
         abort_unless($request->user()?->can('assessments.export'), 403);
 
@@ -67,6 +67,6 @@ class AssessmentController extends Controller
             )
             ->get();
 
-        return $exporter->download($assessments, 'LOG BOOK SCORE SHEET.xlsx');
+        return $exporter->download($assessments, 'LOG BOOK SCORE SHEET.xls');
     }
 }

@@ -191,16 +191,25 @@ class PhaseNineAssessmentReportingTest extends TestCase
                 'academic_level_id' => $student->academic_level_id,
             ]))
             ->assertOk()
-            ->assertDownload('LOG BOOK SCORE SHEET.xlsx');
+            ->assertDownload('LOG BOOK SCORE SHEET.xls')
+            ->assertHeader('Content-Type', 'application/vnd.ms-excel; charset=UTF-8');
 
-        $sheet = IOFactory::load($response->baseResponse->getFile()->getPathname())->getActiveSheet();
-        $rows = collect($sheet->rangeToArray('A1:F2'))->flatten();
+        $exportPath = tempnam(sys_get_temp_dir(), 'admin-logbook-score-sheet-test-');
+        $this->assertNotFalse($exportPath);
+        file_put_contents($exportPath, $response->getContent());
 
-        $this->assertSame('S/NO.', $sheet->getCell('A1')->getValue());
-        $this->assertTrue($rows->contains('Student 2026/ASM/006'));
-        $this->assertTrue($rows->contains('2026/ASM/006'));
-        $this->assertTrue($rows->contains('Log book feedback sample.'));
-        $this->assertTrue($rows->contains('Supervisor SUP-9005'));
+        try {
+            $sheet = IOFactory::load($exportPath)->getActiveSheet();
+            $rows = collect($sheet->rangeToArray('A1:F2'))->flatten();
+
+            $this->assertSame('S/NO.', $sheet->getCell('A1')->getValue());
+            $this->assertTrue($rows->contains('Student 2026/ASM/006'));
+            $this->assertTrue($rows->contains('2026/ASM/006'));
+            $this->assertTrue($rows->contains('Log book feedback sample.'));
+            $this->assertTrue($rows->contains('Supervisor SUP-9005'));
+        } finally {
+            unlink($exportPath);
+        }
     }
 
     private function createAssessment(Supervisor $supervisor, Student $student, string $feedback): Assessment

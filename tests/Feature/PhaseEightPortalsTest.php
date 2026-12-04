@@ -332,13 +332,19 @@ class PhaseEightPortalsTest extends TestCase
 
     public function test_supervisor_dashboard_only_shows_assigned_students(): void
     {
+        Storage::fake('public');
         $supervisor = $this->supervisor('SUP-PORTAL-001');
         $otherSupervisor = $this->supervisor('SUP-PORTAL-002');
         $visible = $this->student('visible-portal@example.test', '2026/PORTAL/003');
         $hidden = $this->student('hidden-portal@example.test', '2026/PORTAL/004');
         $ticket = app(TicketService::class)->generateFor($visible);
 
-        $visible->user->forceFill(['phone' => '08035550000'])->save();
+        $visiblePhotoPath = 'profile-photos/visible-supervisor-student.png';
+        Storage::disk('public')->put($visiblePhotoPath, base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p9sAAAAASUVORK5CYII='));
+        $visible->user->forceFill([
+            'phone' => '08035550000',
+            'metadata' => array_merge($visible->user->metadata ?? [], ['profile_photo_path' => $visiblePhotoPath]),
+        ])->save();
         $visible->update(['address' => 'Visible student lodge']);
         $visible->placement()->create([
             'ticket_id' => $ticket->id,
@@ -369,6 +375,7 @@ class PhaseEightPortalsTest extends TestCase
             ->assertSee('April to October')
             ->assertSee('2026')
             ->assertSee('08039990000')
+            ->assertSee('src="data:image/png;base64,', false)
             ->assertDontSee($ticket->serial_number)
             ->assertDontSee('2026/PORTAL/004');
 
@@ -382,6 +389,7 @@ class PhaseEightPortalsTest extends TestCase
             ->assertSee('22 Visible Road')
             ->assertSee('April to October')
             ->assertSee('2026')
+            ->assertSee('src="data:image/png;base64,', false)
             ->assertDontSee($ticket->serial_number)
             ->assertDontSee('2026/PORTAL/004');
     }
