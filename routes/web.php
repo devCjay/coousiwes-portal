@@ -314,6 +314,9 @@ Route::middleware('auth:web,admin')->group(function () {
         Route::get('/students-records', [StudentController::class, 'records'])
             ->middleware('permission:students.view')
             ->name('students.records');
+        Route::post('/students/{student}/assessment-appeal', [StudentController::class, 'requestAssessmentAppeal'])
+            ->middleware('permission:assessments.view')
+            ->name('students.assessment-appeal');
         Route::post('/students', [StudentController::class, 'store'])
             ->middleware('permission:students.create')
             ->name('students.store');

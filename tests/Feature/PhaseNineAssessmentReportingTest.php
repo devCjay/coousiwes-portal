@@ -15,11 +15,13 @@ use App\Models\Student;
 use App\Models\Supervisor;
 use App\Models\SupervisorStudentAssignment;
 use App\Models\User;
+use App\Notifications\AssessmentAppealNotification;
 use App\Services\StudentManager;
 use App\Services\SupervisorManager;
 use Database\Seeders\AcademicStructureSeeder;
 use Database\Seeders\RoleAndPermissionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use Tests\TestCase;
 
@@ -134,6 +136,64 @@ class PhaseNineAssessmentReportingTest extends TestCase
         $this->assertSame(1, Assessment::where('student_id', $student->id)->count());
         $this->assertSame('Initial supervisor grade.', $assessment->fresh()->feedback);
         $this->assertSame(count($initialScores), $assessment->fresh()->scores()->count());
+
+        $assessment->update(['status' => Assessment::STATUS_REVIEW_REQUESTED]);
+
+        $this->actingAs($supervisor->user)
+            ->withSession(['otp.verified' => true])
+            ->postJson(route('supervisor.assessments.store'), [
+                'student_id' => $student->id,
+                'scores' => $updatedScores,
+                'feedback' => 'Updated after admin appeal.',
+            ])
+            ->assertOk()
+            ->assertJsonPath('message', 'Appeal review completed and the grade was updated.');
+
+        $this->assertSame(1, Assessment::where('student_id', $student->id)->count());
+        $this->assertSame('Updated after admin appeal.', $assessment->fresh()->feedback);
+        $this->assertSame(Assessment::STATUS_SUBMITTED, $assessment->fresh()->status);
+        $expectedTotal = AssessmentRubricItem::query()
+            ->where('is_active', true)
+            ->get()
+            ->sum(fn (AssessmentRubricItem $item): int => $item->max_score * $item->weight);
+        $this->assertSame($expectedTotal, $assessment->fresh()->total_score);
+    }
+
+    public function test_admin_can_appeal_a_grade_and_notify_its_supervisor_by_email(): void
+    {
+        Notification::fake();
+        $admin = $this->admin();
+        $supervisor = $this->supervisor('SUP-9013');
+        $student = $this->student('appealed-grade@example.test', '2026/ASM/013');
+        $assessment = $this->createAssessment($supervisor, $student, 'Original assessment feedback.');
+
+        $this->actingAs($admin, 'admin')
+            ->withSession(['otp.verified' => true])
+            ->postJson(route('admin.students.assessment-appeal', $student))
+            ->assertOk()
+            ->assertJsonPath('message', 'Grade review requested. The supervisor has been notified by email.');
+
+        $this->assertSame(Assessment::STATUS_REVIEW_REQUESTED, $assessment->fresh()->status);
+        $this->assertSame(
+            $admin->id,
+            $assessment->fresh()->metadata['review_requested_by'],
+        );
+        $this->assertTrue(AuditLog::where('event', 'assessments.review_requested')->where('auditable_id', $assessment->id)->exists());
+        Notification::assertSentTo($supervisor->user, AssessmentAppealNotification::class, function (AssessmentAppealNotification $notification) use ($supervisor, $student): bool {
+            $mail = $notification->toMail($supervisor->user);
+            $content = implode("\n", $mail->introLines);
+
+            return in_array('mail', $notification->via($supervisor->user), true)
+                && $mail->subject === 'Grade review requested for '.$student->user->name
+                && str_contains($content, $student->matric_no)
+                && str_contains($content, $student->user->name);
+        });
+
+        $this->actingAs($admin, 'admin')
+            ->withSession(['otp.verified' => true])
+            ->postJson(route('admin.students.assessment-appeal', $student))
+            ->assertUnprocessable()
+            ->assertJsonPath('message', 'A review has already been requested for this grade.');
     }
 
     public function test_student_feedback_page_is_not_available_to_students(): void

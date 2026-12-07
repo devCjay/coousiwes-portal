@@ -81,6 +81,14 @@
                     </select>
                 </label>
                 <label class="block">
+                    <span class="siwes-form-label">Assessment status</span>
+                    <select class="siwes-form-control" name="assessment_status">
+                        <option value="" @selected($value('assessment_status') === '')>All students ({{ number_format($gradedCount + $ungradedCount) }})</option>
+                        <option value="graded" @selected($value('assessment_status') === 'graded')>Graded students ({{ number_format($gradedCount) }})</option>
+                        <option value="ungraded" @selected($value('assessment_status') === 'ungraded')>Ungraded students ({{ number_format($ungradedCount) }})</option>
+                    </select>
+                </label>
+                <label class="block">
                     <span class="siwes-form-label">Faculty</span>
                     <select class="siwes-form-control" name="faculty_id">
                         <option value="">All faculties</option>
@@ -160,6 +168,7 @@
                             @if ($can('supervisors.assign'))
                                 <th class="w-12 px-4 py-3"><input type="checkbox" data-check-all="[data-student-record-checkbox]" aria-label="Select all visible student records"></th>
                             @endif
+                            <th class="px-4 py-3">No.</th>
                             <th class="px-4 py-3">Student</th>
                             <th class="px-4 py-3">Reg No</th>
                             <th class="px-4 py-3">Phone / Email</th>
@@ -167,14 +176,19 @@
                             <th class="px-4 py-3">Placement</th>
                             <th class="px-4 py-3">Location</th>
                             <th class="px-4 py-3">Supervisor</th>
+                            @if (($can('supervisors.assign') && $value('assessment_status') === 'ungraded') || ($can('assessments.view') && $value('assessment_status') === 'graded'))
+                                <th class="px-4 py-3">Action</th>
+                            @endif
                         </tr>
                     </thead>
                     <tbody class="divide-y divide-[var(--line)]">
                         @forelse ($students as $student)
+                            @php($latestAssessment = $student->assessments->first())
                             <tr class="align-top text-[var(--text-strong)] hover:bg-[var(--surface-muted)]">
                                 @if ($can('supervisors.assign'))
                                     <td class="px-4 py-4"><input type="checkbox" value="{{ $student->id }}" data-student-record-checkbox aria-label="Select {{ $student->user?->name ?? $student->matric_no }}"></td>
                                 @endif
+                                <td class="whitespace-nowrap px-4 py-4 text-[var(--text-soft)]">{{ ($students->firstItem() ?? 1) + $loop->index }}</td>
                                 <td class="px-4 py-4">
                                     <a href="{{ route('admin.students.show', $student) }}" class="flex min-w-[190px] items-center gap-3 font-semibold text-brand-700 hover:underline dark:text-brand-200">
                                         @php($profilePhotoDataUri = $student->user?->profilePhotoDataUri())
@@ -193,9 +207,38 @@
                                 <td class="px-4 py-4"><span class="inline-flex rounded-full px-2.5 py-1 text-xs font-bold {{ $student->placement ? 'bg-brand-100 text-brand-800 dark:bg-brand-400/20 dark:text-brand-200' : 'bg-amber-100 text-amber-800 dark:bg-amber-400/20 dark:text-amber-200' }}">{{ $student->placement ? 'With placement' : 'Without placement' }}</span></td>
                                 <td class="max-w-[240px] px-4 py-4 text-[var(--text-soft)]">{{ $location($student) }}</td>
                                 <td class="px-4 py-4">{{ $supervisorName($student) }}</td>
+                                @if ($can('supervisors.assign') && $value('assessment_status') === 'ungraded')
+                                    <td class="whitespace-nowrap px-4 py-4">
+                                        <x-ui.button
+                                            type="button"
+                                            variant="secondary"
+                                            class="px-3 py-2 text-xs"
+                                            data-selection-modal-target="#assign-selected-supervisor-modal"
+                                            data-selection-student-id="{{ $student->id }}"
+                                            data-selection-input-container="#selected-student-inputs"
+                                            data-selection-count="#selected-student-count"
+                                        >Reassign Supervisor</x-ui.button>
+                                    </td>
+                                @elseif ($can('assessments.view') && $value('assessment_status') === 'graded')
+                                    <td class="whitespace-nowrap px-4 py-4">
+                                        @if ($latestAssessment?->status === \App\Models\Assessment::STATUS_REVIEW_REQUESTED)
+                                            <span class="inline-flex rounded-full bg-amber-100 px-2.5 py-1 text-xs font-bold text-amber-800 dark:bg-amber-400/20 dark:text-amber-200">Review requested</span>
+                                        @else
+                                            <x-ui.button
+                                                type="button"
+                                                variant="secondary"
+                                                class="px-3 py-2 text-xs"
+                                                data-modal-target="#appeal-assessment-modal"
+                                                data-assessment-appeal
+                                                data-appeal-url="{{ route('admin.students.assessment-appeal', $student) }}"
+                                                data-student-name="{{ $student->user?->name ?? $student->matric_no }}"
+                                            >Appeal</x-ui.button>
+                                        @endif
+                                    </td>
+                                @endif
                             </tr>
                         @empty
-                            <tr><td colspan="{{ $can('supervisors.assign') ? 8 : 7 }}" class="px-4 py-12 text-center text-sm text-[var(--text-soft)]">No student records match the selected filters.</td></tr>
+                            <tr><td colspan="{{ (($can('supervisors.assign') || $can('assessments.view')) ? 9 : 8) + (($can('supervisors.assign') && $value('assessment_status') === 'ungraded') || ($can('assessments.view') && $value('assessment_status') === 'graded') ? 1 : 0) }}" class="px-4 py-12 text-center text-sm text-[var(--text-soft)]">No student records match the selected filters.</td></tr>
                         @endforelse
                     </tbody>
                 </table>
@@ -228,6 +271,21 @@
                 <div class="flex justify-end gap-2">
                     <x-ui.button type="button" variant="secondary" data-modal-close>Cancel</x-ui.button>
                     <x-ui.button type="submit" icon="user-check" data-loading-text="Assigning...">Assign Selected Students</x-ui.button>
+                </div>
+            </form>
+        </x-ui.modal>
+    @endif
+
+    @if ($can('assessments.view') && $value('assessment_status') === 'graded')
+        <x-ui.modal id="appeal-assessment-modal" title="Request Grade Review" class="w-[min(34rem,calc(100vw-2rem))]">
+            <form method="POST" action="#" class="grid gap-4" data-assessment-appeal-form>
+                @csrf
+                <p class="text-sm leading-6 text-[var(--text-soft)]">
+                    <span data-appeal-student-name class="font-bold text-[var(--text-strong)]">This student</span>'s grade will be subject to review by the supervisor. The supervisor will be emailed and allowed to edit the grade.
+                </p>
+                <div class="flex justify-end gap-2">
+                    <x-ui.button type="button" variant="ghost" data-modal-close>Cancel</x-ui.button>
+                    <x-ui.button type="submit" data-loading-text="Sending...">Confirm Appeal</x-ui.button>
                 </div>
             </form>
         </x-ui.modal>

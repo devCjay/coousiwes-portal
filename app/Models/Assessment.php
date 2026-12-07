@@ -19,6 +19,8 @@ class Assessment extends Model
 
     public const string STATUS_REVIEWED = 'reviewed';
 
+    public const string STATUS_REVIEW_REQUESTED = 'review_requested';
+
     protected $fillable = [
         'supervisor_id',
         'student_id',

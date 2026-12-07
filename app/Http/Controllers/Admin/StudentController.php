@@ -7,6 +7,7 @@ use App\Http\Requests\Admin\StoreStudentRequest;
 use App\Http\Requests\Admin\UpdateStudentRequest;
 use App\Models\AcademicLevel;
 use App\Models\AcademicSession;
+use App\Models\Assessment;
 use App\Models\Department;
 use App\Models\Faculty;
 use App\Models\Payment;
@@ -14,6 +15,7 @@ use App\Models\Student;
 use App\Models\StudentImport;
 use App\Models\StudentPlacement;
 use App\Models\Supervisor;
+use App\Notifications\AssessmentAppealNotification;
 use App\Services\AuditLogger;
 use App\Services\StudentImportService;
 use App\Services\StudentManager;
@@ -102,6 +104,10 @@ class StudentController extends Controller
                 'academicSession',
                 'placement.academicSession',
                 'activeSupervisorAssignment.supervisor.user',
+                'assessments' => fn ($builder) => $builder
+                    ->with('supervisor.user')
+                    ->latest('submitted_at')
+                    ->latest('id'),
             ])
             ->when($request->filled('name'), fn ($builder) => $builder->whereHas('user', fn ($userQuery) => $userQuery->where('name', 'like', '%'.$request->string('name')->toString().'%')))
             ->when($request->filled('phone'), fn ($builder) => $builder->whereHas('user', fn ($userQuery) => $userQuery->where('phone', 'like', '%'.$request->string('phone')->toString().'%')))
@@ -119,14 +125,24 @@ class StudentController extends Controller
             ->when($request->filled('company_lga'), fn ($builder) => $builder->whereHas('placement', fn ($placementQuery) => $placementQuery->where('company_lga', $request->string('company_lga')->toString())))
             ->when($request->filled('company_name'), fn ($builder) => $builder->whereHas('placement', fn ($placementQuery) => $placementQuery->where('company_name', 'like', '%'.$request->string('company_name')->toString().'%')));
 
-        $students = $query->orderBy('matric_no')->paginate(25)->withQueryString();
+        $gradedCount = (clone $query)->whereHas('assessments')->count();
+        $ungradedCount = (clone $query)->whereDoesntHave('assessments')->count();
+
+        $assessmentStatus = $request->string('assessment_status')->toString();
+        $query
+            ->when($assessmentStatus === 'graded', fn ($builder) => $builder->whereHas('assessments'))
+            ->when($assessmentStatus === 'ungraded', fn ($builder) => $builder->whereDoesntHave('assessments'));
+
         $matchedQuery = clone $query;
+        $students = $query->orderBy('matric_no')->paginate(25)->withQueryString();
 
         return view('pages.admin.student-records', [
             'students' => $students,
             'matchedCount' => (clone $matchedQuery)->count(),
             'placementCount' => (clone $matchedQuery)->whereHas('placement')->count(),
             'assignmentCount' => (clone $matchedQuery)->whereHas('activeSupervisorAssignment')->count(),
+            'gradedCount' => $gradedCount,
+            'ungradedCount' => $ungradedCount,
             'faculties' => Faculty::query()->where('is_active', true)->orderBy('name')->get(),
             'departments' => Department::query()->where('is_active', true)->with('faculty')->orderBy('name')->get(),
             'levels' => AcademicLevel::query()->where('is_active', true)->orderBy('level')->get(),
@@ -139,6 +155,55 @@ class StudentController extends Controller
                 ->orderBy('id')
                 ->get(),
         ]);
+    }
+
+    public function requestAssessmentAppeal(Request $request, Student $student): JsonResponse|RedirectResponse
+    {
+        abort_unless($request->user()?->can('assessments.view'), 403);
+
+        $assessment = $student->assessments()
+            ->with(['supervisor.user', 'student.user'])
+            ->latest('submitted_at')
+            ->latest('id')
+            ->first();
+
+        if (! $assessment) {
+            return AjaxResponse::error($request, 'This student does not have a submitted grade to appeal.', key: 'assessment');
+        }
+
+        if ($assessment->status === Assessment::STATUS_REVIEW_REQUESTED) {
+            return AjaxResponse::error($request, 'A review has already been requested for this grade.', key: 'assessment');
+        }
+
+        $supervisorUser = $assessment->supervisor?->user;
+        if (! $supervisorUser || ! filled($supervisorUser->email)) {
+            return AjaxResponse::error($request, 'The supervisor assigned to this grade does not have an email address.', key: 'supervisor');
+        }
+
+        $assessment->update([
+            'status' => Assessment::STATUS_REVIEW_REQUESTED,
+            'metadata' => array_merge($assessment->metadata ?? [], [
+                'review_requested_at' => now()->toISOString(),
+                'review_requested_by' => $request->user()->getAuthIdentifier(),
+            ]),
+        ]);
+
+        $this->auditLogger->record(
+            'assessments.review_requested',
+            $request->user(),
+            $request,
+            $assessment,
+            [
+                'student_id' => $student->id,
+                'supervisor_id' => $assessment->supervisor_id,
+                'score' => $assessment->total_score,
+                'max_score' => $assessment->max_score,
+            ]
+        );
+
+        $supervisorUser->notify(new AssessmentAppealNotification($assessment));
+
+        return AjaxResponse::success($request, 'Grade review requested. The supervisor has been notified by email.');
     }
 
     public function store(StoreStudentRequest $request): JsonResponse|RedirectResponse

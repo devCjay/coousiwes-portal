@@ -319,6 +319,7 @@ document.addEventListener('click', (event) => {
     const themeButton = event.target.closest('[data-theme-toggle]');
     const modalButton = event.target.closest('[data-modal-target]');
     const editSupervisorButton = event.target.closest('[data-supervisor-edit]');
+    const assessmentAppealButton = event.target.closest('[data-assessment-appeal]');
     const selectionModalButton = event.target.closest('[data-selection-modal-target]');
     const modalClose = event.target.closest('[data-modal-close]');
     const notificationButton = event.target.closest('[data-notification-demo]');
@@ -375,15 +376,30 @@ document.addEventListener('click', (event) => {
         }
     }
 
+    if (assessmentAppealButton) {
+        const form = document.querySelector('[data-assessment-appeal-form]');
+        const studentName = document.querySelector('[data-appeal-student-name]');
+
+        if (form) {
+            form.action = assessmentAppealButton.dataset.appealUrl;
+        }
+
+        if (studentName) {
+            studentName.textContent = assessmentAppealButton.dataset.studentName || 'This student';
+        }
+    }
+
     if (modalButton) {
         document.querySelector(modalButton.dataset.modalTarget)?.showModal();
     }
 
     if (selectionModalButton) {
-        const selected = [...document.querySelectorAll(selectionModalButton.dataset.selectionCheckbox || '')]
-            .filter((checkbox) => checkbox.checked)
-            .map((checkbox) => checkbox.value)
-            .filter(Boolean);
+        const selected = selectionModalButton.dataset.selectionStudentId
+            ? [selectionModalButton.dataset.selectionStudentId]
+            : [...document.querySelectorAll(selectionModalButton.dataset.selectionCheckbox || '')]
+                .filter((checkbox) => checkbox.checked)
+                .map((checkbox) => checkbox.value)
+                .filter(Boolean);
 
         if (selected.length === 0) {
             showToast({

@@ -22,13 +22,15 @@ class AssessmentController extends Controller
         $supervisor = $request->user()?->supervisor;
         abort_unless($supervisor !== null, 403);
 
+        $rubricItems = AssessmentRubricItem::query()->where('is_active', true)->orderBy('sort_order')->get();
+
         return view('pages.supervisor.assessments', [
             'supervisor' => $supervisor,
             'assignments' => $supervisor->activeAssignments()
                 ->with(['student.user', 'student.department', 'student.academicLevel', 'assessment.scores.rubricItem'])
                 ->latest('assigned_at')
                 ->get(),
-            'rubricItems' => AssessmentRubricItem::query()->where('is_active', true)->orderBy('sort_order')->get(),
+            'rubricItems' => $rubricItems,
             'assessments' => Assessment::query()
                 ->where('supervisor_id', $supervisor->id)
                 ->with(['student.user', 'scores.rubricItem'])
@@ -43,6 +45,11 @@ class AssessmentController extends Controller
         abort_unless($supervisor !== null, 403);
 
         $student = Student::query()->with('user')->findOrFail((int) $request->validated('student_id'));
+        $isAppealReview = Assessment::query()
+            ->where('supervisor_id', $supervisor->id)
+            ->where('student_id', $student->id)
+            ->where('status', Assessment::STATUS_REVIEW_REQUESTED)
+            ->exists();
 
         try {
             $assessment = $assessmentService->submit(
@@ -55,12 +62,14 @@ class AssessmentController extends Controller
             return AjaxResponse::error($request, $exception->getMessage(), key: 'assessment');
         }
 
-        $auditLogger->record('assessments.submitted', $request->user(), $request, $assessment, [
+        $auditLogger->record($isAppealReview ? 'assessments.appeal_reviewed' : 'assessments.submitted', $request->user(), $request, $assessment, [
             'student_id' => $student->id,
             'score' => $assessment->total_score,
             'max_score' => $assessment->max_score,
         ]);
 
-        return AjaxResponse::success($request, 'Assessment submitted.', reload: true);
+        $message = $isAppealReview ? 'Appeal review completed and the grade was updated.' : 'Assessment submitted.';
+
+        return AjaxResponse::success($request, $message, reload: true);
     }
 }

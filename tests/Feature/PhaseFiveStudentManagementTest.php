@@ -6,6 +6,7 @@ use App\Models\AcademicLevel;
 use App\Models\AcademicSession;
 use App\Models\Admin;
 use App\Models\AppSetting;
+use App\Models\Assessment;
 use App\Models\AuditLog;
 use App\Models\Department;
 use App\Models\Faculty;
@@ -47,6 +48,7 @@ class PhaseFiveStudentManagementTest extends TestCase
                 'students.import',
                 'students.export',
                 'supervisors.assign',
+                'assessments.view',
             ]);
     }
 
@@ -191,6 +193,73 @@ class PhaseFiveStudentManagementTest extends TestCase
             ->assertOk()
             ->assertSee($withPlacement->matric_no)
             ->assertDontSee($withoutPlacement->matric_no);
+    }
+
+    public function test_admin_student_records_filter_and_count_graded_and_ungraded_students(): void
+    {
+        $admin = Admin::where('email', 'admin@coousiwes.test')->firstOrFail();
+        $gradedStudent = $this->createStudent('graded-record@example.test', '2026/REC/GRD');
+        $ungradedStudent = $this->createStudent('ungraded-record@example.test', '2026/REC/UNGRD');
+        $supervisor = Supervisor::whereHas('user', fn ($query) => $query->where('email', 'supervisor@coousiwes.test'))->firstOrFail();
+        $assignment = SupervisorStudentAssignment::query()->create([
+            'supervisor_id' => $supervisor->id,
+            'student_id' => $gradedStudent->id,
+            'assigned_by' => $admin->id,
+            'assigned_at' => now(),
+        ]);
+        Assessment::query()->create([
+            'supervisor_id' => $supervisor->id,
+            'student_id' => $gradedStudent->id,
+            'supervisor_student_assignment_id' => $assignment->id,
+            'total_score' => 30,
+            'max_score' => 40,
+            'status' => Assessment::STATUS_SUBMITTED,
+            'feedback' => 'Completed assessment.',
+            'submitted_at' => now(),
+        ]);
+
+        $session = ['otp.verified' => true];
+
+        $this->actingAs($admin, 'admin')->withSession($session)
+            ->get(route('admin.students.records', [
+                'assessment_status' => 'graded',
+                'matric_no' => '2026/REC/',
+            ]))
+            ->assertOk()
+            ->assertSee($gradedStudent->matric_no)
+            ->assertDontSee($ungradedStudent->matric_no)
+            ->assertDontSee('data-selection-student-id=', false)
+            ->assertSee('data-assessment-appeal', false)
+            ->assertSee('Request Grade Review')
+            ->assertSee('Confirm Appeal')
+            ->assertSee('Graded students (1)')
+            ->assertSee('Ungraded students (1)')
+            ->assertSee('Matched Students')
+            ->assertSee('No.');
+
+        $this->actingAs($admin, 'admin')->withSession($session)
+            ->get(route('admin.students.records', [
+                'assessment_status' => 'ungraded',
+                'matric_no' => '2026/REC/',
+            ]))
+            ->assertOk()
+            ->assertSee($ungradedStudent->matric_no)
+            ->assertDontSee($gradedStudent->matric_no)
+            ->assertSee('data-selection-student-id="'.$ungradedStudent->id.'"', false)
+            ->assertSee('Reassign Supervisor')
+            ->assertSee('Graded students (1)')
+            ->assertSee('Ungraded students (1)');
+
+        $this->actingAs($admin, 'admin')->withSession($session)
+            ->get(route('admin.students.records', [
+                'assessment_status' => 'graded',
+                'matric_no' => '2026/REC/GRD',
+            ]))
+            ->assertOk()
+            ->assertSee('Graded students (1)')
+            ->assertSee('Ungraded students (0)')
+            ->assertSee($gradedStudent->matric_no)
+            ->assertDontSee($ungradedStudent->matric_no);
     }
 
     public function test_admin_can_assign_selected_student_records_to_a_supervisor(): void
