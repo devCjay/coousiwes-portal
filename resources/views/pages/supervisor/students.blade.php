@@ -42,6 +42,7 @@
                         ->join('') ?: 'ST';
                     $detailsId = 'assigned-student-details-'.$assignment->id;
                     $gradeModalId = 'grade-student-'.$assignment->id;
+                    $isAppealReview = $assessment?->status === \App\Models\Assessment::STATUS_REVIEW_REQUESTED;
                 @endphp
                 <article data-assigned-student class="rounded-2xl border border-[var(--line)] bg-[var(--surface-raised)] p-4 shadow-[0_16px_42px_rgb(8_15_12_/_0.06)]">
                     <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
@@ -66,8 +67,10 @@
 
                         <div class="flex flex-wrap items-center gap-2 lg:justify-end">
                             <span class="inline-flex w-fit rounded-full bg-brand-600/10 px-3 py-1 text-xs font-bold text-brand-700 dark:text-brand-200">Active assignment</span>
-                            @if ($assessment)
+                            @if ($assessment && ! $isAppealReview)
                                 <x-ui.button type="button" variant="secondary" class="px-3 py-2 text-xs opacity-50" disabled>Graded</x-ui.button>
+                            @elseif ($isAppealReview)
+                                <x-ui.button type="button" class="px-3 py-2 text-xs" data-modal-target="#{{ $gradeModalId }}">Review Grade</x-ui.button>
                             @else
                                 <x-ui.button type="button" class="px-3 py-2 text-xs" data-modal-target="#{{ $gradeModalId }}">Grade Student</x-ui.button>
                             @endif
@@ -120,8 +123,8 @@
                     </div>
                 </article>
 
-                @unless ($assessment)
-                    <x-ui.modal id="{{ $gradeModalId }}" title="Grade Student - {{ $user->name }}" class="w-[min(44rem,calc(100vw-2rem))]">
+                @if (! $assessment || $isAppealReview)
+                    <x-ui.modal id="{{ $gradeModalId }}" title="{{ $isAppealReview ? 'Review Grade' : 'Grade Student' }} - {{ $user->name }}" class="w-[min(44rem,calc(100vw-2rem))]">
                         <form method="POST" action="{{ route('supervisor.assessments.store') }}" class="grid gap-4">
                             @csrf
                             <input type="hidden" name="student_id" value="{{ $student->id }}">
@@ -133,13 +136,14 @@
 
                             <div class="grid gap-3">
                                 @forelse ($rubricItems as $item)
+                                    @php($currentScore = $isAppealReview ? $assessment->scores->firstWhere('assessment_rubric_item_id', $item->id)?->score : null)
                                     <div class="rounded-lg border border-[var(--line)] bg-[var(--surface-muted)] p-3">
                                         <div class="flex items-start justify-between gap-3">
                                             <div>
                                                 <p class="text-sm font-semibold">{{ $item->name }}</p>
                                                 <p class="mt-1 text-xs text-[var(--text-soft)]">Max {{ $item->max_score }} marks</p>
                                             </div>
-                                            <input name="scores[{{ $item->id }}]" type="number" min="0" max="{{ $item->max_score }}" data-assessment-score data-assessment-group="grade-{{ $assignment->id }}" class="w-24 rounded-lg border border-[var(--line)] bg-[var(--surface-raised)] px-3 py-2 text-sm" required>
+                                            <input name="scores[{{ $item->id }}]" type="number" min="0" max="{{ $item->max_score }}" @if ($isAppealReview) value="{{ $currentScore ?? 0 }}" data-assessment-weight="{{ $item->weight }}" @endif data-assessment-score data-assessment-group="grade-{{ $assignment->id }}" class="w-24 rounded-lg border border-[var(--line)] bg-[var(--surface-raised)] px-3 py-2 text-sm" required>
                                         </div>
                                     </div>
                                 @empty
@@ -160,11 +164,11 @@
 
                             <div class="flex justify-end gap-2">
                                 <x-ui.button type="button" variant="ghost" data-modal-close>Cancel</x-ui.button>
-                                <x-ui.button type="submit" :disabled="$rubricItems->isEmpty()" data-loading-text="Saving...">Submit Grade</x-ui.button>
+                                <x-ui.button type="submit" :disabled="$rubricItems->isEmpty()" data-loading-text="Saving...">{{ $isAppealReview ? 'Save Reviewed Grade' : 'Submit Grade' }}</x-ui.button>
                             </div>
                         </form>
                     </x-ui.modal>
-                @endunless
+                @endif
 
                 @if ($profilePhotoDataUri)
                     <x-ui.modal id="assigned-student-photo-{{ $assignment->id }}" title="{{ $user->name }} - Profile Picture" class="w-[min(42rem,calc(100vw-2rem))]">

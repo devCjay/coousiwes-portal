@@ -141,6 +141,14 @@ class PhaseNineAssessmentReportingTest extends TestCase
 
         $this->actingAs($supervisor->user)
             ->withSession(['otp.verified' => true])
+            ->get(route('supervisor.students.index'))
+            ->assertOk()
+            ->assertSee('Review Grade')
+            ->assertDontSee('>Graded</button>', false)
+            ->assertSee('value="'.($initialScores[array_key_first($initialScores)]).'"', false);
+
+        $this->actingAs($supervisor->user)
+            ->withSession(['otp.verified' => true])
             ->postJson(route('supervisor.assessments.store'), [
                 'student_id' => $student->id,
                 'scores' => $updatedScores,
