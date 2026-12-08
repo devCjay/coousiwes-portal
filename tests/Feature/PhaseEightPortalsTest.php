@@ -340,7 +340,8 @@ class PhaseEightPortalsTest extends TestCase
         $ticket = app(TicketService::class)->generateFor($visible);
 
         $visiblePhotoPath = 'profile-photos/visible-supervisor-student.png';
-        Storage::disk('public')->put($visiblePhotoPath, base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p9sAAAAASUVORK5CYII='));
+        $photoBytes = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p9sAAAAASUVORK5CYII=');
+        Storage::disk('public')->put($visiblePhotoPath, $photoBytes);
         $visible->user->forceFill([
             'phone' => '08035550000',
             'metadata' => array_merge($visible->user->metadata ?? [], ['profile_photo_path' => $visiblePhotoPath]),
@@ -395,9 +396,10 @@ class PhaseEightPortalsTest extends TestCase
             ->assertDontSee($ticket->serial_number)
             ->assertDontSee('2026/PORTAL/004');
 
-        $this->get(route('profile.photo', $visible->user, absolute: false))
+        $photoResponse = $this->get(route('profile.photo', $visible->user, absolute: false))
             ->assertOk()
             ->assertHeader('Content-Type', 'image/png');
+        $this->assertSame($photoBytes, $photoResponse->streamedContent());
     }
 
     public function test_incomplete_supervisor_profile_redirects_to_bank_setup_page(): void
