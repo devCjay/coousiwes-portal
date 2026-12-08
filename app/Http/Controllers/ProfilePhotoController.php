@@ -18,7 +18,7 @@ class ProfilePhotoController extends Controller
 
         return $disk->response($path, headers: [
             'Content-Type' => $disk->mimeType($path) ?: 'image/jpeg',
-            'Cache-Control' => 'private, max-age=86400',
+            'Cache-Control' => 'private, max-age=900',
         ]);
     }
 }

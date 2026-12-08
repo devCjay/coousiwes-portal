@@ -34,7 +34,7 @@
                     $user = $student->user;
                     $placement = $student->placement;
                     $assessment = $assignment->assessment;
-                    $profilePhotoDataUri = $user->profilePhotoDataUri();
+                    $profilePhotoUrl = $user->profilePhotoSignedUrl();
                     $initials = collect(explode(' ', trim($user->name)))
                         ->filter()
                         ->take(2)
@@ -48,9 +48,9 @@
                     <div class="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
                         <div class="flex min-w-0 gap-3">
                             <span class="relative grid size-16 shrink-0 place-items-center overflow-hidden rounded-2xl bg-brand-600 text-lg font-black text-white">
-                                @if ($profilePhotoDataUri)
+                                @if ($profilePhotoUrl)
                                     <span>{{ $initials }}</span>
-                                    <img src="{{ $profilePhotoDataUri }}" alt="{{ $user->name }} profile photo" class="absolute inset-0 h-full w-full object-cover">
+                                    <img src="{{ $profilePhotoUrl }}" alt="{{ $user->name }} profile photo" class="absolute inset-0 h-full w-full object-cover" loading="lazy" decoding="async" onerror="this.hidden = true">
                                     <button type="button" data-modal-target="#assigned-student-photo-{{ $assignment->id }}" class="absolute inset-x-1 bottom-1 inline-flex items-center justify-center gap-1 rounded-md bg-graphite-950/75 px-1.5 py-0.5 text-[0.6rem] font-bold text-white shadow-lg backdrop-blur-sm">
                                         <x-ui.icon name="eye" class="size-3" />
                                         View
@@ -171,10 +171,10 @@
                     </x-ui.modal>
                 @endif
 
-                @if ($profilePhotoDataUri)
+                @if ($profilePhotoUrl)
                     <x-ui.modal id="assigned-student-photo-{{ $assignment->id }}" title="{{ $user->name }} - Profile Picture" class="w-[min(42rem,calc(100vw-2rem))]">
                         <div class="overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--surface-muted)]">
-                            <img src="{{ $profilePhotoDataUri }}" alt="{{ $user->name }} full profile picture" class="max-h-[70vh] w-full object-contain">
+                            <img src="{{ $profilePhotoUrl }}" alt="{{ $user->name }} full profile picture" class="max-h-[70vh] w-full object-contain" loading="lazy" decoding="async" onerror="this.hidden = true">
                         </div>
                     </x-ui.modal>
                 @endif

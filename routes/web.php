@@ -52,6 +52,10 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->name('home');
 
+Route::get('/profile/photo/signed/{user}', ProfilePhotoController::class)
+    ->middleware('signed')
+    ->name('profile.photo.signed');
+
 Route::get('/late-registration', [LateRegistrationController::class, 'create'])->name('late-registration.create');
 Route::post('/late-registration', [LateRegistrationController::class, 'store'])
     ->middleware('throttle:late-registration')

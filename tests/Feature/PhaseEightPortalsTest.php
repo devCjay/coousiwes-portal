@@ -376,8 +376,8 @@ class PhaseEightPortalsTest extends TestCase
             ->assertSee('April to October')
             ->assertSee('2026')
             ->assertSee('08039990000')
-            ->assertSee('src="'.$visible->user->profilePhotoDataUri().'"', false)
-            ->assertDontSee('src="'.route('profile.photo', $visible->user, absolute: false).'"', false)
+            ->assertSee('/profile/photo/signed/'.$visible->user->id.'?expires=', false)
+            ->assertDontSee('data:image/png;base64,', false)
             ->assertDontSee($ticket->serial_number)
             ->assertDontSee('2026/PORTAL/004');
 
@@ -391,8 +391,8 @@ class PhaseEightPortalsTest extends TestCase
             ->assertSee('22 Visible Road')
             ->assertSee('April to October')
             ->assertSee('2026')
-            ->assertSee('src="'.$visible->user->profilePhotoDataUri().'"', false)
-            ->assertDontSee('src="'.route('profile.photo', $visible->user, absolute: false).'"', false)
+            ->assertSee('/profile/photo/signed/'.$visible->user->id.'?expires=', false)
+            ->assertDontSee('data:image/png;base64,', false)
             ->assertDontSee($ticket->serial_number)
             ->assertDontSee('2026/PORTAL/004');
 
@@ -400,6 +400,27 @@ class PhaseEightPortalsTest extends TestCase
             ->assertOk()
             ->assertHeader('Content-Type', 'image/png');
         $this->assertSame($photoBytes, $photoResponse->streamedContent());
+    }
+
+    public function test_signed_profile_photo_url_streams_image_without_login(): void
+    {
+        Storage::fake('public');
+        $user = User::factory()->create();
+        $path = 'profile-photos/signed-photo.png';
+        $photoBytes = base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/p9sAAAAASUVORK5CYII=');
+        Storage::disk('public')->put($path, $photoBytes);
+        $user->forceFill(['metadata' => ['profile_photo_path' => $path]])->save();
+        $photoUrl = $user->profilePhotoSignedUrl();
+
+        $this->assertNotNull($photoUrl);
+        $this->get(parse_url($photoUrl, PHP_URL_PATH))
+            ->assertForbidden();
+
+        $response = $this->get($photoUrl)
+            ->assertOk()
+            ->assertHeader('Content-Type', 'image/png');
+
+        $this->assertSame($photoBytes, $response->streamedContent());
     }
 
     public function test_apache_allows_public_profile_photos_before_blocking_private_storage(): void

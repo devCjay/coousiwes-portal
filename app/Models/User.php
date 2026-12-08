@@ -10,6 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Facades\URL;
 use Spatie\Permission\Traits\HasRoles;
 
 /**
@@ -235,6 +236,28 @@ class User extends Authenticatable
         return filled($path)
             ? route('profile.photo', $this, absolute: false)
             : null;
+    }
+
+    /**
+     * Retrieve a short-lived URL for rendering the user's profile photograph.
+     */
+    public function profilePhotoSignedUrl(): ?string
+    {
+        $path = $this->metadata['profile_photo_path'] ?? null;
+
+        if (! is_string($path) || ! str_starts_with($path, 'profile-photos/')) {
+            return null;
+        }
+
+        if (! Storage::disk('public')->exists($path)) {
+            return null;
+        }
+
+        return URL::temporarySignedRoute(
+            'profile.photo.signed',
+            now()->addMinutes(15),
+            ['user' => $this],
+        );
     }
 
     /**
