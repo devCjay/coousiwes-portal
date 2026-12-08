@@ -400,6 +400,19 @@ class PhaseEightPortalsTest extends TestCase
         $this->assertSame($photoBytes, $photoResponse->streamedContent());
     }
 
+    public function test_apache_allows_public_profile_photos_before_blocking_private_storage(): void
+    {
+        $rootHtaccess = file_get_contents(base_path('.htaccess'));
+
+        $this->assertIsString($rootHtaccess);
+        $profilePhotoRewrite = strpos($rootHtaccess, 'RewriteRule ^(storage/profile-photos/.*\.(?:jpe?g|png|webp))$ public/$1 [NC,L]');
+        $privateStorageBlock = strpos($rootHtaccess, 'RewriteRule ^(?:app|bootstrap|config|database|node_modules|resources|routes|scripts|storage|tests|ui|vendor)(?:/|$) - [F,L]');
+
+        $this->assertNotFalse($profilePhotoRewrite);
+        $this->assertNotFalse($privateStorageBlock);
+        $this->assertLessThan($privateStorageBlock, $profilePhotoRewrite);
+    }
+
     public function test_incomplete_supervisor_profile_redirects_to_bank_setup_page(): void
     {
         $supervisor = $this->supervisor('SUP-PORTAL-010');

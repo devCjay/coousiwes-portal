@@ -10,6 +10,7 @@
 - Run `composer install --no-dev --optimize-autoloader`.
 - Run `npm ci && npm run build`.
 - Run `php artisan migrate --force`.
+- Run `php artisan storage:link` so public uploads are reachable under `/storage`.
 - Run `php artisan optimize`.
 - Start workers: `php artisan queue:work --tries=3 --backoff=10`.
 - Start realtime server: `php artisan reverb:start`.

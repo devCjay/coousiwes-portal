@@ -5,6 +5,10 @@
 
     RewriteEngine On
 
+    # Serve existing public profile photos before blocking private storage paths.
+    RewriteCond %{DOCUMENT_ROOT}/public%{REQUEST_URI} -f
+    RewriteRule ^(storage/profile-photos/.*\.(?:jpe?g|png|webp))$ public/$1 [NC,L]
+
     # Block direct web access to framework, dependency, source, and secret files.
     RewriteRule ^(?:app|bootstrap|config|database|node_modules|resources|routes|scripts|storage|tests|ui|vendor)(?:/|$) - [F,L]
     RewriteRule ^(?:\.env|\.git|artisan|composer\.(?:json|lock)|package(?:-lock)?\.json|phpunit\.xml|vite\.config\.js|README\.md|SETUP\.md|DEVELOPMENT_.*\.md|PRODUCTION_RUNBOOK\.md) - [F,L]
