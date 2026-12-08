@@ -49,8 +49,8 @@ class ProfilePhotoController extends Controller
     private function streamJpeg($stream): void
     {
         $pending = '';
-        $stripLeadingWhitespace = true;
-        $foundImageData = false;
+        $prefix = '';
+        $foundStartMarker = false;
 
         while (! feof($stream)) {
             $chunk = fread($stream, 8192);
@@ -61,15 +61,17 @@ class ProfilePhotoController extends Controller
                 break;
             }
 
-            if ($stripLeadingWhitespace) {
-                $leadingWhitespaceLength = strspn($chunk, "\x00\x09\x0A\x0B\x0C\x0D\x20");
-                if ($leadingWhitespaceLength === strlen($chunk)) {
+            if (! $foundStartMarker) {
+                $prefix .= $chunk;
+                $startMarkerPosition = strpos($prefix, "\xFF\xD8");
+                if ($startMarkerPosition === false) {
+                    $prefix = substr($prefix, -1);
                     continue;
                 }
 
-                $chunk = substr($chunk, $leadingWhitespaceLength);
-                $stripLeadingWhitespace = false;
-                $foundImageData = true;
+                $chunk = substr($prefix, $startMarkerPosition);
+                $prefix = '';
+                $foundStartMarker = true;
             }
 
             $pending .= $chunk;
@@ -87,8 +89,8 @@ class ProfilePhotoController extends Controller
             }
         }
 
-        if (! $foundImageData) {
-            throw new \RuntimeException('Student profile photo is empty.');
+        if (! $foundStartMarker) {
+            throw new \RuntimeException('Student profile photo has no JPEG start marker.');
         }
 
         echo $pending."\xFF\xD9";
