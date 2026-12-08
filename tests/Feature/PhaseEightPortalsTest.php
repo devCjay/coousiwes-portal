@@ -423,6 +423,24 @@ class PhaseEightPortalsTest extends TestCase
         $this->assertSame($photoBytes, $response->streamedContent());
     }
 
+    public function test_signed_profile_photo_stream_repairs_leading_whitespace_and_missing_jpeg_end_marker(): void
+    {
+        Storage::fake('public');
+        $user = User::factory()->create();
+        $path = 'profile-photos/malformed-photo.jpg';
+        $jpegData = "\xFF\xD8photo-data";
+        Storage::disk('public')->put($path, "\n".$jpegData);
+        $user->forceFill(['metadata' => ['profile_photo_path' => $path]])->save();
+        $photoUrl = $user->profilePhotoSignedUrl();
+
+        $this->assertNotNull($photoUrl);
+        $response = $this->get($photoUrl)
+            ->assertOk()
+            ->assertHeader('Content-Type', 'image/jpeg');
+
+        $this->assertSame($jpegData."\xFF\xD9", $response->streamedContent());
+    }
+
     public function test_apache_allows_public_profile_photos_before_blocking_private_storage(): void
     {
         $rootHtaccess = file_get_contents(base_path('.htaccess'));
