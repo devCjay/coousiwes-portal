@@ -238,6 +238,22 @@ class User extends Authenticatable
     }
 
     /**
+     * Retrieve the public-storage URL for the user's profile photograph.
+     */
+    public function profilePhotoStorageUrl(): ?string
+    {
+        $path = $this->metadata['profile_photo_path'] ?? null;
+
+        if (! is_string($path) || ! str_starts_with($path, 'profile-photos/')) {
+            return null;
+        }
+
+        $disk = Storage::disk('public');
+
+        return $disk->exists($path) ? $disk->url($path) : null;
+    }
+
+    /**
      * Retrieve the user's profile photograph as an inline data URI.
      */
     public function profilePhotoDataUri(): ?string
