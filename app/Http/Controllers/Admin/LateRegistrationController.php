@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\AppSetting;
 use App\Models\LateRegistration;
 use App\Models\Payment;
+use App\Models\User;
 use App\Services\StudentManager;
 use App\Services\TicketService;
 use App\Support\AjaxResponse;
@@ -59,6 +60,10 @@ class LateRegistrationController extends Controller
         $this->guardEnabled();
         abort_unless($request->user()?->can('late-registrations.approve'), 403);
         abort_if($lateRegistration->status !== LateRegistration::STATUS_PENDING, 422, 'This registration has already been reviewed.');
+
+        if (User::query()->where('email', $lateRegistration->email)->exists()) {
+            return AjaxResponse::error($request, 'Email already exists. Use a different email address.', key: 'email');
+        }
 
         $student = DB::transaction(function () use ($lateRegistration, $request) {
             $student = $this->studentManager->create([

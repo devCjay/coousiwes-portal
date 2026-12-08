@@ -375,7 +375,8 @@ class PhaseEightPortalsTest extends TestCase
             ->assertSee('April to October')
             ->assertSee('2026')
             ->assertSee('08039990000')
-            ->assertSee('src="data:image/png;base64,', false)
+            ->assertSee('src="'.route('profile.photo', $visible->user, absolute: false).'"', false)
+            ->assertDontSee('data:image/png;base64,', false)
             ->assertDontSee($ticket->serial_number)
             ->assertDontSee('2026/PORTAL/004');
 
@@ -389,9 +390,14 @@ class PhaseEightPortalsTest extends TestCase
             ->assertSee('22 Visible Road')
             ->assertSee('April to October')
             ->assertSee('2026')
-            ->assertSee('src="data:image/png;base64,', false)
+            ->assertSee('src="'.route('profile.photo', $visible->user, absolute: false).'"', false)
+            ->assertDontSee('data:image/png;base64,', false)
             ->assertDontSee($ticket->serial_number)
             ->assertDontSee('2026/PORTAL/004');
+
+        $this->get(route('profile.photo', $visible->user, absolute: false))
+            ->assertOk()
+            ->assertHeader('Content-Type', 'image/png');
     }
 
     public function test_incomplete_supervisor_profile_redirects_to_bank_setup_page(): void
