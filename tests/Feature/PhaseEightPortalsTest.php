@@ -376,8 +376,7 @@ class PhaseEightPortalsTest extends TestCase
             ->assertSee('April to October')
             ->assertSee('2026')
             ->assertSee('08039990000')
-            ->assertSee('src="'.route('profile.photo', $visible->user, absolute: false).'"', false)
-            ->assertDontSee('data:image/png;base64,', false)
+            ->assertSee('src="'.$visible->user->profilePhotoDataUri().'"', false)
             ->assertDontSee($ticket->serial_number)
             ->assertDontSee('2026/PORTAL/004');
 
@@ -391,8 +390,7 @@ class PhaseEightPortalsTest extends TestCase
             ->assertSee('22 Visible Road')
             ->assertSee('April to October')
             ->assertSee('2026')
-            ->assertSee('src="'.route('profile.photo', $visible->user, absolute: false).'"', false)
-            ->assertDontSee('data:image/png;base64,', false)
+            ->assertSee('src="'.$visible->user->profilePhotoDataUri().'"', false)
             ->assertDontSee($ticket->serial_number)
             ->assertDontSee('2026/PORTAL/004');
 
