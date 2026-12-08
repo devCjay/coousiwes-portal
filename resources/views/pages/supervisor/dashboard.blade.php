@@ -22,7 +22,7 @@
                         $student = $assignment->student;
                         $user = $student->user;
                         $placement = $student->placement;
-                        $profilePhotoUrl = $user->profilePhotoStorageUrl();
+                        $profilePhotoUrl = $user->profilePhotoUrl();
                         $initials = collect(explode(' ', trim($user->name)))
                             ->filter()
                             ->take(2)

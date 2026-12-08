@@ -34,7 +34,7 @@
                     $user = $student->user;
                     $placement = $student->placement;
                     $assessment = $assignment->assessment;
-                    $profilePhotoUrl = $user->profilePhotoStorageUrl();
+                    $profilePhotoUrl = $user->profilePhotoUrl();
                     $initials = collect(explode(' ', trim($user->name)))
                         ->filter()
                         ->take(2)
