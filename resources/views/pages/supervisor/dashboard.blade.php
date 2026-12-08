@@ -22,7 +22,7 @@
                         $student = $assignment->student;
                         $user = $student->user;
                         $placement = $student->placement;
-                        $profilePhotoDataUri = $user->profilePhotoDataUri();
+                        $profilePhotoUrl = $user->profilePhotoUrl();
                         $initials = collect(explode(' ', trim($user->name)))
                             ->filter()
                             ->take(2)
@@ -32,9 +32,9 @@
                     <article data-dashboard-student class="rounded-2xl border border-[var(--line)] bg-[var(--surface-muted)] p-4">
                         <div class="flex gap-3">
                             <span class="relative grid size-14 shrink-0 place-items-center overflow-hidden rounded-xl bg-brand-600 text-sm font-black text-white">
-                                @if ($profilePhotoDataUri)
+                                @if ($profilePhotoUrl)
                                     <span>{{ $initials }}</span>
-                                    <img src="{{ $profilePhotoDataUri }}" alt="{{ $user->name }} profile photo" class="absolute inset-0 h-full w-full object-cover">
+                                    <img src="{{ $profilePhotoUrl }}" alt="{{ $user->name }} profile photo" class="absolute inset-0 h-full w-full object-cover" loading="lazy" decoding="async">
                                     <button type="button" data-modal-target="#dashboard-student-photo-{{ $assignment->id }}" class="absolute inset-x-1 bottom-1 inline-flex items-center justify-center rounded bg-graphite-950/75 px-1 py-0.5 text-[0.55rem] font-bold text-white shadow-lg backdrop-blur-sm" aria-label="View {{ $user->name }} profile picture">
                                         View
                                     </button>
@@ -63,10 +63,10 @@
                             </div>
                         </div>
                     </article>
-                    @if ($profilePhotoDataUri)
+                    @if ($profilePhotoUrl)
                         <x-ui.modal id="dashboard-student-photo-{{ $assignment->id }}" title="{{ $user->name }} - Profile Picture" class="w-[min(42rem,calc(100vw-2rem))]">
                             <div class="overflow-hidden rounded-2xl border border-[var(--line)] bg-[var(--surface-muted)]">
-                                <img src="{{ $profilePhotoDataUri }}" alt="{{ $user->name }} full profile picture" class="max-h-[70vh] w-full object-contain">
+                                <img src="{{ $profilePhotoUrl }}" alt="{{ $user->name }} full profile picture" class="max-h-[70vh] w-full object-contain" loading="lazy" decoding="async">
                             </div>
                         </x-ui.modal>
                     @endif
